@@ -104,8 +104,19 @@ jobs:
           KEY_ALIAS: ${{ secrets.ALIAS }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            # Secret 里可能带换行/回车；先清干净再写 properties，否则属性文件会被截断。
+            KEYSTORE_B64=$(printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ')
             printf 'keyBase64=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-              "$KEYSTORE_BASE64" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > app/keystore.properties
+              "$KEYSTORE_B64" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > app/keystore.properties
+            printf '%s' "$KEYSTORE_B64" | base64 -d > /tmp/ci-keystore.jks 2>/tmp/base64.err || {
+              echo "::error title=Keystore base64 解码失败::$(tr '\n' ' ' < /tmp/base64.err | head -c 800)"
+              exit 1
+            }
+            if ! keytool -list -keystore /tmp/ci-keystore.jks -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/tmp/keytool.log 2>&1; then
+              echo "::error title=Keystore 校验失败::$(tr '\n' ' ' < /tmp/keytool.log | head -c 800)"
+              exit 1
+            fi
+            echo "Using release keystore alias: $KEY_ALIAS"
             echo "task=assembleRelease" >> "$GITHUB_OUTPUT"
             echo "kind=release" >> "$GITHUB_OUTPUT"
           else
@@ -115,10 +126,21 @@ jobs:
 
       - name: Build arm64 APK
         run: |
+          set -o pipefail
           ./gradlew \
             -I scripts/phone-release-abi.gradle \
             -PcyimeReleaseAbi=arm64-v8a \
-            ${{ steps.signing.outputs.task }} --no-daemon
+            ${{ steps.signing.outputs.task }} --no-daemon 2>&1 | tee /tmp/gradle.log
+
+      - name: Post Gradle log on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f /tmp/gradle.log ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
+              -f body="$(tail -c 50000 /tmp/gradle.log)" || true
+          fi
 
       - name: Resolve version and tag
         id: meta
