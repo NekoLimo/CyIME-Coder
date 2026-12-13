@@ -288,7 +288,7 @@ fun KeyboardView(
     (page as? KeyboardPage.Overlay)?.let { if (retainedOverlay != it) retainedOverlay = it }
     val textLayout by viewModel.lastMainLayout.collectAsStateWithLifecycle()
     val latchedModifiers by viewModel.latchedModifiers.collectAsStateWithLifecycle()
-    val pendingFunctionKey by viewModel.pendingFunctionKey.collectAsStateWithLifecycle()
+    val pendingFunctionKeys by viewModel.pendingFunctionKeys.collectAsStateWithLifecycle()
     val candidatePageExpanded by viewModel.candidatePageExpanded.collectAsStateWithLifecycle()
     var candidatePageOpening by remember { mutableIntStateOf(0) }
     val candidateStripExtended by viewModel.candidateStripExtended.collectAsStateWithLifecycle()
@@ -3305,16 +3305,21 @@ fun KeyboardView(
                                     onToggle = { viewModel.toggleModifier(it) },
                                     onClearModifiers = { viewModel.clearModifiers() },
                                     onSend = {
-                                        val label = viewModel.pendingFunctionKey.value
-                                        if (label != null) {
-                                            val command = com.kingzcheung.xime.keyboard.PhysicalKeySymbols.commandFor(
-                                                label, viewModel.latchedModifiers.value)
-                                            if (command != null) callbacks.onGestureAction?.invoke(
-                                                com.kingzcheung.xime.keyboard.GestureAction.COMMAND, command)
-                                            viewModel.clearPendingFunctionKey()
+                                        val pending = viewModel.pendingFunctionKeys.value
+                                        if (pending.isNotEmpty()) {
+                                            pending.forEach { label ->
+                                                val command = com.kingzcheung.xime.keyboard.PhysicalKeySymbols.commandFor(
+                                                    label, viewModel.latchedModifiers.value)
+                                                if (command != null) callbacks.onGestureAction?.invoke(
+                                                    com.kingzcheung.xime.keyboard.GestureAction.COMMAND, command)
+                                            }
+                                            viewModel.clearChordStack()
                                         }
                                     },
-                                    pendingLabel = pendingFunctionKey,
+                                    pendingLabel = when {
+                                        pendingFunctionKeys.size > 1 -> "×${pendingFunctionKeys.size}"
+                                        else -> pendingFunctionKeys.lastOrNull()
+                                    },
                                     showFunctionsKey = false,
                                     backgroundColor = specialKeyBgColor,
                                     textColor = specialKeyTextColor,
@@ -3332,15 +3337,15 @@ fun KeyboardView(
                                 isFloatingMode = state.isFloatingMode,
                                 onSelectExact = { symbol ->
                                     if (functionsPage && com.kingzcheung.xime.keyboard.PhysicalKeySymbols.keyCodeForLabel(symbol) != null) {
-                                        // 先挂起，等「发」再带着当前修饰键发出去。
-                                        viewModel.setPendingFunctionKey(symbol)
+                                        // 先压栈，等「发」或字母键再带着当前修饰键发出去。
+                                        viewModel.pushPendingFunctionKey(symbol)
                                     } else {
                                         (callbacks.onCommitExactText ?: callbacks.onCommitText)?.invoke(symbol)
                                     }
                                 },
                                 onSelect = { symbol ->
                                     if (functionsPage && com.kingzcheung.xime.keyboard.PhysicalKeySymbols.keyCodeForLabel(symbol) != null) {
-                                        viewModel.setPendingFunctionKey(symbol)
+                                        viewModel.pushPendingFunctionKey(symbol)
                                     } else if (symbol == "delete" || symbol == "clear_all" || symbol == "undo_clear" ||
                                         symbol == "enter" || symbol == "space") {
                                         callbacks.onKeyPress(symbol, false)

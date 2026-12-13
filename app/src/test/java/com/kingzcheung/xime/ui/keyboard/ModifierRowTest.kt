@@ -118,11 +118,11 @@ class ModifierRowTest {
         show()
         tap("modifier-key:fn")
         tap("symbol-key:Del")
-        assertEquals("Del", vm.pendingFunctionKey.value)
+        assertEquals(listOf("Del"), vm.pendingFunctionKeys.value)
         tap("modifier-key:ctrl")
         tap("modifier-key:shift")
         tap("modifier-key:send")
-        assertEquals(null, vm.pendingFunctionKey.value)
+        assertTrue(vm.pendingFunctionKeys.value.isEmpty())
         assertEquals(listOf("key:ctrl+shift:forward_del"), commands)
     }
 
@@ -132,10 +132,48 @@ class ModifierRowTest {
         tap("symbol-key:Del")
         tap("modifier-key:ctrl")
         tap("modifier-key:clear")
-        assertEquals("Del", vm.pendingFunctionKey.value)
+        assertEquals(listOf("Del"), vm.pendingFunctionKeys.value)
         assertTrue(vm.latchedModifiers.value.isEmpty())
         tap("modifier-key:send")
         assertEquals(listOf("key:forward_del"), commands)
+    }
+
+    @Test fun ctrlShiftDelInPushOrder() {
+        show()
+        tap("modifier-key:ctrl")
+        tap("modifier-key:shift")
+        tap("modifier-key:fn")
+        tap("symbol-key:Del")
+        assertEquals(listOf("Del"), vm.pendingFunctionKeys.value)
+        assertEquals(setOf(com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.CTRL,
+            com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.SHIFT), vm.latchedModifiers.value)
+        tap("modifier-key:send")
+        assertEquals(listOf("key:ctrl+shift:forward_del"), commands)
+        assertTrue(vm.pendingFunctionKeys.value.isEmpty())
+        assertTrue(vm.latchedModifiers.value.isEmpty())
+    }
+
+    @Test fun stackSendsAllPendingKeysInOrder() {
+        show()
+        tap("modifier-key:fn")
+        tap("symbol-key:Del")
+        tap("symbol-key:Home")
+        assertEquals(listOf("Del", "Home"), vm.pendingFunctionKeys.value)
+        tap("modifier-key:send")
+        assertEquals(listOf("key:forward_del", "key:home"), commands)
+        assertTrue(vm.pendingFunctionKeys.value.isEmpty())
+    }
+
+    @Test fun letterFlushesPendingStackBeforeTyping() {
+        show()
+        tap("modifier-key:fn")
+        tap("symbol-key:Del")
+        rule.runOnIdle { vm.returnToTextKeyboard() }
+        rule.waitForIdle()
+        tap("qwerty-key:q")
+        assertEquals(listOf("key:forward_del"), commands)
+        assertTrue("q" in keys)
+        assertTrue(vm.pendingFunctionKeys.value.isEmpty())
     }
 
     @Test fun clearKeyDropsLatchedModifiers() {

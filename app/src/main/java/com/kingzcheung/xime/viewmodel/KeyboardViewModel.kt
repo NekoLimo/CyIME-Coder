@@ -159,29 +159,45 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
     private val shiftState = KeyboardShiftState()
     val shiftMode: StateFlow<ShiftMode> = shiftState.mode
 
-    /** 修饰键行点亮的 Ctrl/Alt/Shift：放在 ViewModel，进出实体键盘页也不丢。 */
+    /**
+     * 按按下顺序记的键栈：修饰键和 Fn 页的导航/F 键在同一个栈里。
+     * 「发」或按字母时整栈出栈；「清」只把修饰键从栈里拿掉。
+     */
+    private val _chordStack = MutableStateFlow<List<com.kingzcheung.xime.keyboard.ChordEntry>>(emptyList())
+    val chordStack: StateFlow<List<com.kingzcheung.xime.keyboard.ChordEntry>> = _chordStack.asStateFlow()
+
     private val _latchedModifiers = MutableStateFlow<Set<com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier>>(emptySet())
     val latchedModifiers: StateFlow<Set<com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier>> = _latchedModifiers.asStateFlow()
 
+    private val _pendingFunctionKeys = MutableStateFlow<List<String>>(emptyList())
+    val pendingFunctionKeys: StateFlow<List<String>> = _pendingFunctionKeys.asStateFlow()
+
+    private fun setChordStack(stack: List<com.kingzcheung.xime.keyboard.ChordEntry>) {
+        _chordStack.value = stack
+        _latchedModifiers.value = stack.filterIsInstance<com.kingzcheung.xime.keyboard.ChordEntry.Modifier>()
+            .mapTo(linkedSetOf()) { it.value }
+        _pendingFunctionKeys.value = stack.filterIsInstance<com.kingzcheung.xime.keyboard.ChordEntry.Function>()
+            .map { it.label }
+    }
+
     fun toggleModifier(modifier: com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier) {
-        _latchedModifiers.value = if (modifier in _latchedModifiers.value)
-            _latchedModifiers.value - modifier else _latchedModifiers.value + modifier
+        val stack = _chordStack.value
+        val existing = stack.any { it is com.kingzcheung.xime.keyboard.ChordEntry.Modifier && it.value == modifier }
+        setChordStack(if (existing) stack.filterNot {
+            it is com.kingzcheung.xime.keyboard.ChordEntry.Modifier && it.value == modifier
+        } else stack + com.kingzcheung.xime.keyboard.ChordEntry.Modifier(modifier))
     }
 
     fun clearModifiers() {
-        _latchedModifiers.value = emptySet()
+        setChordStack(_chordStack.value.filterNot { it is com.kingzcheung.xime.keyboard.ChordEntry.Modifier })
     }
 
-    /** 实体键盘页点下但还没发的键（等 Send）；按 Clear 只清修饰键，不清它。 */
-    private val _pendingFunctionKey = MutableStateFlow<String?>(null)
-    val pendingFunctionKey: StateFlow<String?> = _pendingFunctionKey.asStateFlow()
-
-    fun setPendingFunctionKey(label: String?) {
-        _pendingFunctionKey.value = label
+    fun pushPendingFunctionKey(label: String) {
+        setChordStack(_chordStack.value + com.kingzcheung.xime.keyboard.ChordEntry.Function(label))
     }
 
-    fun clearPendingFunctionKey() {
-        _pendingFunctionKey.value = null
+    fun clearChordStack() {
+        setChordStack(emptyList())
     }
 
     private val _keyboardState = MutableStateFlow<KeyboardLayoutState>(KeyboardLayoutState.Chinese)
