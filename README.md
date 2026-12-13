@@ -14,7 +14,7 @@ CyIME 的代码向分支，基于 [Cyletix/CyIME](https://github.com/Cyletix/CyI
 - 应用名：**CyIME-Coder**
 - 包名：`com.nekolimo.cyime.coder`（官方是 `com.cyletix.cyime`，两者可以并存）
 - 版本：`1.16.11-coder.1`，来自上游 1.16.11
-- 签名：GitHub Actions 的 debug 签名，不是官方签名
+- 签名：优先用仓库 Secrets 里的发布 keystore；没配置时回退 GitHub Actions 的 debug 签名
 - 保留了「非官方安装包」提示，没有冒充官方发布
 
 ## 这个分支改了什么
@@ -56,8 +56,9 @@ CyIME 的代码向分支，基于 [Cyletix/CyIME](https://github.com/Cyletix/CyI
 
 - 工作流：`.github/workflows/coder-release.yml`
 - 手动触发：Actions → **Build APK and Publish Release** → Run workflow；也可以推一个 `coder-*` 标签，例如 `git tag coder-1.16.11-coder.1 && git push neko coder-1.16.11-coder.1`
-- 产物：arm64-v8a 的 debug APK（debug keystore 签名）+ `SHA256SUMS.txt`
-- 包名和官方不同，可以和官方 CyIME 并存；以后覆盖更新也要用同一个调试签名，签名变化时需要先卸载
+- 产物：arm64-v8a APK + `SHA256SUMS.txt` + `signature.txt`
+- 正式发布签名：在仓库 **Settings → Secrets and variables → Actions** 配置 `SIGNING_KEY`（keystore 的 base64）、`KEY_STORE_PASSWORD`、`ALIAS`、`KEY_PASSWORD`，工作流会改跑 `assembleRelease` 并用你的 keystore 签名；没有这些 Secrets 时回退 debug 签名
+- 包名和官方不同，可以和官方 CyIME 并存；以后覆盖更新必须使用同一把签名
 
 ## 和上游的关系
 

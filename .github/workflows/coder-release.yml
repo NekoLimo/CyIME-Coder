@@ -95,12 +95,30 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build arm64 debug APK
+      - name: Prepare signing
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SIGNING_KEY }}
+          STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            printf 'keyBase64=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$KEYSTORE_BASE64" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > app/keystore.properties
+            echo "task=assembleRelease" >> "$GITHUB_OUTPUT"
+            echo "kind=release" >> "$GITHUB_OUTPUT"
+          else
+            echo "task=assembleDebug" >> "$GITHUB_OUTPUT"
+            echo "kind=debug" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build arm64 APK
         run: |
           ./gradlew \
             -I scripts/phone-release-abi.gradle \
             -PcyimeReleaseAbi=arm64-v8a \
-            assembleDebug --no-daemon
+            ${{ steps.signing.outputs.task }} --no-daemon
 
       - name: Resolve version and tag
         id: meta
@@ -127,19 +145,21 @@ jobs:
       - name: Collect APK and checksums
         run: |
           mkdir -p dist
-          APK=$(find app/build/outputs/apk/debug -name '*.apk' -type f | head -1)
+          APK=$(find app/build/outputs/apk/release app/build/outputs/apk/debug -name '*.apk' -type f 2>/dev/null | head -1)
           if [ -z "$APK" ]; then
-            echo "::error::No debug APK found"
+            echo "::error::No APK found"
             exit 1
           fi
-          cp "$APK" "dist/CyIME-Coder-${{ steps.meta.outputs.version }}-arm64-v8a-debug.apk"
+          cp "$APK" "dist/CyIME-Coder-${{ steps.meta.outputs.version }}-arm64-v8a-${{ steps.signing.outputs.kind }}.apk"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          "$APKSIGNER" verify --verbose --print-certs dist/*.apk | tee dist/signature.txt
           cd dist
           sha256sum ./*.apk | tee SHA256SUMS.txt
 
       - name: Write release notes
         run: |
           cat > dist/release-notes.md <<EOF
-          CyIME-Coder 自动构建（debug 签名，arm64-v8a）。
+          CyIME-Coder 自动构建（${{ steps.signing.outputs.kind }} 签名，arm64-v8a）。
 
           - 基于：Cyletix/CyIME 1.16.11 的修改版，非官方构建
           - 包名：com.nekolimo.cyime.coder（和官方 com.cyletix.cyime 并存）
@@ -148,9 +168,7 @@ jobs:
           - 构建：GitHub Actions #${{ github.run_number }}
           - 改动：剪贴板新增「代码」分类；英文 26 键新增 Ctrl / Alt / Shift 修饰键行
 
-          **安装**：这是调试签名包，和官方 CyIME 的签名不同。手机上如果装着官方版，不需要卸载，两者可以并存；以后覆盖更新也要用同一个调试签名，若签名变化需要先卸载。
-
-          SHA-256 见 SHA256SUMS.txt。
+          **安装**：包名和官方 CyIME 不同，可以和官方版并存。以后覆盖更新必须使用同一把签名；签名变化时需要先卸载。SHA-256 见 SHA256SUMS.txt，签名证书见 signature.txt。
           EOF
 
       - name: Remove superseded non-compliant release
