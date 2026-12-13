@@ -57,6 +57,7 @@ CyIME 的代码向分支，基于 [Cyletix/CyIME](https://github.com/Cyletix/CyI
 - 工作流：`.github/workflows/coder-release.yml`
 - 手动触发：Actions → **Build APK and Publish Release** → Run workflow；也可以推一个 `coder-*` 标签，例如 `git tag coder-1.16.11-coder.1 && git push neko coder-1.16.11-coder.1`
 - 产物：arm64-v8a APK + `SHA256SUMS.txt` + `signature.txt`
+- 离线翻译库：上游 `models` Release 的 `libcytranslate` 已 404，CI 会从官方 1.16.11 arm64 APK 提取同一份 arm64 库并校验 SHA-256
 - 正式发布签名：在仓库 **Settings → Secrets and variables → Actions** 配置 `SIGNING_KEY`（keystore 的 base64）、`KEY_STORE_PASSWORD`、`ALIAS`、`KEY_PASSWORD`，工作流会改跑 `assembleRelease` 并用你的 keystore 签名；没有这些 Secrets 时回退 debug 签名
 - 包名和官方不同，可以和官方 CyIME 并存；以后覆盖更新必须使用同一把签名
 

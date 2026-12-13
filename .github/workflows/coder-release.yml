@@ -244,6 +244,7 @@ jobs:
           files: |
             dist/*.apk
             dist/SHA256SUMS.txt
+            dist/signature.txt
           prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
           draft: false
           overwrite: true
