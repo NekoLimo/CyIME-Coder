@@ -40,10 +40,18 @@ CyIME 的代码向分支，基于 [Cyletix/CyIME](https://github.com/Cyletix/CyI
 已实际跑过的部分：代码判定用 Kotlin 单独编译运行，全部用例通过；`ModifierShortcutsTest` 用 JVM + Android stub + JUnit/Mockito 跑过 4 个用例。
 完整的 `./gradlew test` 和 Compose 渲染测试需要 Android SDK platform、NDK 和子模块，本分支没有在这里跑完整套件。
 
+## 构建与 Releases
+
+安装包由 GitHub Actions 构建并发布在 [Releases](https://github.com/NekoLimo/CyIME-Coder/releases)。
+
+- 工作流：`.github/workflows/coder-release.yml`
+- 手动触发：Actions → **Build APK and Publish Release** → Run workflow；也可以推一个 `coder-*` 标签，例如 `git tag coder-1.16.11-1 && git push neko coder-1.16.11-1`
+- 产物：arm64-v8a 的 debug APK（debug keystore 签名）+ `SHA256SUMS.txt`
+- 这是调试签名，和官方 CyIME 的签名不同；手机上装着官方版时，覆盖安装前要先卸载，之后每次更新也要用同一个调试签名
+
 ## 和上游的关系
 
 - 没有改包名、版本号、签名和发布配置。
-- 这个分支目前不发布安装包；需要安装包请用上游 [Releases](https://github.com/Cyletix/CyIME/releases)。
 - 同步上游时，上游对 README 的修改合并到 `README.original.md`；本文件只维护本分支自己的改动说明。
 - 除上面两项功能和对应的设置、测试、文档外，没有其他改动。
 

@@ -1,0 +1,167 @@
+name: Build APK and Publish Release
+
+# 只构建 CyIME-Coder 的 arm64 调试包并放到 GitHub Releases。
+# 触发方式：
+#   1. Actions 页面手动 Run workflow（可填 tag）；
+#   2. push 一个 coder-* 标签，例如 `git tag coder-1.16.11-1 && git push neko coder-1.16.11-1`。
+# 调试签名（debug keystore）可以安装，但和官方包签名不同，覆盖安装前要先卸载官方版。
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag（留空自动生成 coder-<版本>-<运行号>）'
+        required: false
+        default: ''
+      prerelease:
+        description: '标记为 Pre-release'
+        type: boolean
+        default: true
+  push:
+    tags:
+      - 'coder-*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: coder-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install NDK
+        run: |
+          sdkmanager "ndk;29.0.14206865"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> $GITHUB_ENV
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/29.0.14206865" >> $GITHUB_ENV
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build
+
+      - name: Cache native deps
+        uses: actions/cache@v6
+        with:
+          path: |
+            app/src/main/jni/onnxruntime
+            app/src/main/jniLibs/**/libonnxruntime.so
+          key: native-${{ runner.os }}-${{ hashFiles('app/build-logic/tasks-native.gradle.kts') }}
+          restore-keys: |
+            native-${{ runner.os }}-
+
+      - name: Download native deps (ONNX Runtime)
+        run: ./gradlew downloadOnnx --no-daemon
+
+      - name: Cache CMake build
+        uses: actions/cache@v6
+        with:
+          path: |
+            app/.cxx
+            app/src/main/jni/boost
+            app/src/main/jni/boost-*.tar.xz
+          key: cmake-${{ runner.os }}-${{ hashFiles('app/src/main/jni/CMakeLists.txt') }}
+          restore-keys: |
+            cmake-${{ runner.os }}-
+
+      - name: Cache debug signing key
+        uses: actions/cache@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: cyime-coder-debug-keystore-v1
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build arm64 debug APK
+        run: |
+          ./gradlew \
+            -I scripts/phone-release-abi.gradle \
+            -PcyimeReleaseAbi=arm64-v8a \
+            assembleDebug --no-daemon
+
+      - name: Resolve version and tag
+        id: meta
+        run: |
+          VERSION=$(sed -n 's/^[[:space:]]*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -1)
+          if [ -z "$VERSION" ]; then
+            echo "::error::Could not read versionName from app/build.gradle.kts"
+            exit 1
+          fi
+          if [ -n "${{ github.event.inputs.tag }}" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="coder-${VERSION}-${GITHUB_RUN_NUMBER}"
+          fi
+          TAG=${TAG//\//-}
+          PRERELEASE="${{ github.event.inputs.prerelease }}"
+          [ -z "$PRERELEASE" ] && PRERELEASE=true
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Collect APK and checksums
+        run: |
+          mkdir -p dist
+          APK=$(find app/build/outputs/apk/debug -name '*.apk' -type f | head -1)
+          if [ -z "$APK" ]; then
+            echo "::error::No debug APK found"
+            exit 1
+          fi
+          cp "$APK" "dist/CyIME-Coder-${{ steps.meta.outputs.version }}-arm64-v8a-debug.apk"
+          cd dist
+          sha256sum ./*.apk | tee SHA256SUMS.txt
+
+      - name: Write release notes
+        run: |
+          cat > dist/release-notes.md <<EOF
+          CyIME-Coder 自动构建（debug 签名，arm64-v8a）。
+
+          - 版本：${{ steps.meta.outputs.version }}
+          - 提交：${{ github.sha }}
+          - 构建：GitHub Actions #${{ github.run_number }}
+          - 改动：剪贴板新增「代码」分类；英文 26 键新增 Ctrl / Alt / Shift 修饰键行
+
+          **安装**：这是调试签名包，和官方 CyIME 的签名不同。手机上如果装着官方版，先卸载再安装；以后覆盖更新也要用同一个调试签名，若签名变化同样需要先卸载。
+
+          SHA-256 见 SHA256SUMS.txt。
+          EOF
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: CyIME-Coder ${{ steps.meta.outputs.version }} (${{ steps.meta.outputs.tag }})
+          body_path: dist/release-notes.md
+          files: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
+          prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
+          draft: false
+          overwrite: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
