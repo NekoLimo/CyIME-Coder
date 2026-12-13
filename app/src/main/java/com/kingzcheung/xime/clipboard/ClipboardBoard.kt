@@ -1,7 +1,7 @@
 package com.kingzcheung.xime.clipboard
 
 enum class ClipboardFilter(val label: String) {
-    ALL("全部"), TEXT("文本"), LINK("链接"), UNGROUPED("未分类"), ADDRESS("地址"), PHONE("电话"), EMAIL("邮箱"), IMAGE("图片")
+    ALL("全部"), TEXT("文本"), CODE("代码"), LINK("链接"), UNGROUPED("未分类"), ADDRESS("地址"), PHONE("电话"), EMAIL("邮箱"), IMAGE("图片")
 }
 
 /** 只在进程内记住普通剪贴板的位置。没有卡片内容、搜索词、选中项或解锁状态。 */
@@ -42,6 +42,7 @@ internal fun clipboardMatches(card: ClipboardCard, filter: ClipboardFilter): Boo
     val text = (card as ClipboardCard.Text).item.text
     return when (filter) {
         ClipboardFilter.TEXT -> true
+        ClipboardFilter.CODE -> looksLikeCode(text)
         ClipboardFilter.LINK -> linkPattern.containsMatchIn(text)
         ClipboardFilter.EMAIL -> emailPattern.containsMatchIn(text)
         ClipboardFilter.ADDRESS -> addressPattern.containsMatchIn(text)

@@ -70,7 +70,7 @@ class ClipboardGroupsTest {
 
     @Test fun mixedOrderSurvivesHidingRenamingAndMembershipChanges() {
         val moved = state.reordered(listOf("ALL", "group:g2", "IMAGE", "group:g2", "missing", "group:g1"))
-        assertEquals(listOf("ALL", "group:g2", "IMAGE", "group:g1", "TEXT", "LINK", "UNGROUPED", "ADDRESS", "PHONE", "EMAIL"),
+        assertEquals(listOf("ALL", "group:g2", "IMAGE", "group:g1", "TEXT", "CODE", "LINK", "UNGROUPED", "ADDRESS", "PHONE", "EMAIL"),
             clipboardTabs(moved).map { it.key })
         assertEquals(listOf(work, phrases), moved.groups)
         assertEquals(state.members, moved.members)

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.twotone.CreateNewFolder
+import androidx.compose.material.icons.twotone.Code
 import androidx.compose.material.icons.twotone.Email
 import androidx.compose.material.icons.twotone.Folder
 import androidx.compose.material.icons.twotone.Image
@@ -256,6 +257,7 @@ private fun ClipboardGroupNameDialog(group: ClipboardGroup, groups: List<Clipboa
 }
 
 private fun ClipboardFilter.icon(): ImageVector = when (this) {
+    ClipboardFilter.CODE -> Icons.TwoTone.Code
     ClipboardFilter.LINK -> Icons.TwoTone.Link
     ClipboardFilter.ADDRESS -> Icons.TwoTone.Place
     ClipboardFilter.PHONE -> Icons.TwoTone.Phone
@@ -266,6 +268,7 @@ private fun ClipboardFilter.icon(): ImageVector = when (this) {
 
 private fun ClipboardFilter.description(): String = when (this) {
     ClipboardFilter.TEXT -> "所有文字记录"
+    ClipboardFilter.CODE -> "看起来是代码的记录（自动识别）"
     ClipboardFilter.LINK -> "含网址的记录"
     ClipboardFilter.ADDRESS -> "含地址的记录"
     ClipboardFilter.PHONE -> "含电话号码的记录"
