@@ -171,12 +171,17 @@ jobs:
           **安装**：包名和官方 CyIME 不同，可以和官方版并存。以后覆盖更新必须使用同一把签名；签名变化时需要先卸载。SHA-256 见 SHA256SUMS.txt，签名证书见 signature.txt。
           EOF
 
-      - name: Remove superseded non-compliant release
-        # 旧 tag 用的是官方包名/版本号，不符合上游对 fork 的要求；新版本发布时一并删掉。
-        if: steps.meta.outputs.tag == 'coder-1.16.11-coder.1'
+      - name: Remove superseded releases
+        # 旧 tag 用的是官方包名/版本号；debug 包在正式签名可用后也删掉，避免别人下错。
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release delete coder-1.16.11-1 --yes --cleanup-tag || true
+          CURRENT_TAG: ${{ steps.meta.outputs.tag }}
+          SIGNING_KIND: ${{ steps.signing.outputs.kind }}
+        run: |
+          gh release delete coder-1.16.11-1 --yes --cleanup-tag || true
+          if [ "$SIGNING_KIND" = "release" ] && [ "$CURRENT_TAG" != "coder-1.16.11-coder.1" ]; then
+            gh release delete coder-1.16.11-coder.1 --yes --cleanup-tag || true
+          fi
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
