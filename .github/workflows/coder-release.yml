@@ -92,8 +92,26 @@ jobs:
           path: ~/.android/debug.keystore
           key: cyime-coder-debug-keystore-v1
 
+      - name: Cache offline translation library
+        uses: actions/cache@v6
+        with:
+          path: .codex-artifacts/offline-translate/libs/arm64-v8a/libcytranslate.so
+          key: cyime-offline-translate-a95f9314
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
+
+      - name: Fetch offline translation library
+        run: |
+          LIB=.codex-artifacts/offline-translate/libs/arm64-v8a/libcytranslate.so
+          if [ ! -f "$LIB" ]; then
+            # 上游 models Release 已不提供 libcytranslate（404）；从官方 1.16.11 APK 里取同一份 arm64 库。
+            curl -fL --retry 3 --max-time 600 -o /tmp/upstream.apk \
+              "https://github.com/Cyletix/CyIME/releases/download/1.16.11/CyIME-1.16.11-arm64-v8a.apk"
+            mkdir -p "$(dirname "$LIB")"
+            unzip -o -j /tmp/upstream.apk 'lib/arm64-v8a/libcytranslate.so' -d "$(dirname "$LIB")"
+          fi
+          sha256sum "$LIB"
 
       - name: Prepare signing
         id: signing
