@@ -40,6 +40,8 @@ fun Modifier.tolerantClick(
     showRipple: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
     onLongClick: (() -> Unit)? = null,
+    /** 自定义长按触发时长；null 用系统长按超时。 */
+    longPressTimeoutMillis: Long? = null,
     onClick: () -> Unit,
 ): Modifier = composed {
     val currentOnClick by rememberUpdatedState(onClick)
@@ -55,10 +57,10 @@ fun Modifier.tolerantClick(
     }
 
     indicationModifier.then(
-        Modifier.pointerInput(currentEnabled, onLongClick != null) {
+        Modifier.pointerInput(currentEnabled, onLongClick != null, longPressTimeoutMillis) {
             if (!currentEnabled) return@pointerInput
             val slopPx = maxOf(2f * viewConfiguration.touchSlop, 12.dp.toPx())
-            val longPressTimeoutMs = viewConfiguration.longPressTimeoutMillis
+            val longPressTimeoutMs = longPressTimeoutMillis ?: viewConfiguration.longPressTimeoutMillis
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 val press = PressInteraction.Press(down.position)

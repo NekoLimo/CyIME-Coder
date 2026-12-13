@@ -98,6 +98,8 @@ fun SymbolKeyboardLayout(
     isFloatingMode: Boolean = false,
     /** 覆盖默认的符号分类（实体键盘页用）；null 为常用符号页。 */
     categories: List<SymbolCategory>? = null,
+    /** 实体键盘页：长按导航/F 键保持到栈里；传 null 时所有键都只有点按。 */
+    onLongPressSymbol: ((String) -> Unit)? = null,
     /** 右下角回车键上的字（回车/发送/搜索…），决定画哪个图标，同 26 键回车。 */
     enterKeyText: String = "回车",
 ) {
@@ -244,6 +246,11 @@ fun SymbolKeyboardLayout(
                                             // 锁定键打开（=「选完符号自动返回」，默认关）：符号已排进按键队列，回到打字键盘不影响上屏。
                                             if (returnAfterPick) onBack()
                                         },
+                                        onLongClick = onLongPressSymbol
+                                            ?.takeIf { PhysicalKeySymbols.isFunctionLabel(symbol) }
+                                            ?.let { action -> { action(symbol) } },
+                                        longPressTimeoutMs = if (onLongPressSymbol != null)
+                                            LocalKeyboardInputPreferences.current.symbolLongPressMs else null,
                                         modifier = Modifier.weight(1f).height(grid.rowHeightDp.dp).testTag("symbol-key:$symbol"),
                                         fontSize = when {
                                             wide -> (symbolFontSize.value * 0.62f).sp
@@ -450,6 +457,8 @@ internal fun PanelDeleteKey(
 private fun SymbolButton(
     symbol: String,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    longPressTimeoutMs: Long? = null,
     modifier: Modifier = Modifier,
     textColor: Color = Color.Unspecified,
     backgroundColor: Color,
@@ -466,6 +475,8 @@ private fun SymbolButton(
             .tolerantClick(
                 showRipple = false,
                 interactionSource = interactionSource,
+                onLongClick = onLongClick,
+                longPressTimeoutMillis = longPressTimeoutMs,
                 onClick = onClick
             )
             .padding(scaledKeyVisualPadding())

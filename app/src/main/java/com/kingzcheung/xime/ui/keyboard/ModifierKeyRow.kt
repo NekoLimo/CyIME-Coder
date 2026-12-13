@@ -33,12 +33,14 @@ internal fun ModifierKeyRow(
     onTab: () -> Unit,
     /** 打开实体键盘页（导航 / F1–F12 / 实体符号）；null 或 [showFunctionsKey] 为 false 时不画 Fn。 */
     onOpenFunctions: (() -> Unit)? = null,
-    /** 清掉所有点亮的修饰键；有修饰键点亮时这个键也显示为按下。 */
+    /** 清掉修饰键和 Fn 页暂存的键；有内容时这个键显示为按下。 */
     onClearModifiers: () -> Unit,
     /** 发送实体键盘页里挂起的键；null 时不画「发」。 */
     onSend: (() -> Unit)? = null,
     /** 挂起等待发送的键名，显示在「发」的角上；null 表示没有。 */
     pendingLabel: String? = null,
+    /** 栈里有 Fn 键时 Clear 也要亮（Clear 现在会清掉栈）。 */
+    hasPending: Boolean = false,
     showFunctionsKey: Boolean = true,
     backgroundColor: Color,
     textColor: Color,
@@ -106,19 +108,19 @@ internal fun ModifierKeyRow(
             )
             Spacer(Modifier.width(6.dp))
         }
-        val anyLatched = latched.isNotEmpty()
+        val anyClearable = latched.isNotEmpty() || hasPending
         KeyButton(
             text = "Clear",
             onClick = onClearModifiers,
-            backgroundColor = if (anyLatched) accentColor.copy(alpha = 0.25f) else backgroundColor,
-            textColor = if (anyLatched) accentColor else textColor,
-            isHighlighted = anyLatched,
+            backgroundColor = if (anyClearable) accentColor.copy(alpha = 0.25f) else backgroundColor,
+            textColor = if (anyClearable) accentColor else textColor,
+            isHighlighted = anyClearable,
             fontSize = 10.sp,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
                 .testTag("modifier-key:clear")
-                .semantics { onClick(label = "Clear modifiers") { onClearModifiers(); true } },
+                .semantics { onClick(label = "Clear all") { onClearModifiers(); true } },
             shadowEnabled = shadowEnabled,
             shadowElevation = shadowElevation,
             shadowShapeRadius = shadowShapeRadius,

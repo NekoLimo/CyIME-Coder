@@ -43,9 +43,10 @@ CyIME 的代码向分支，基于 [Cyletix/CyIME](https://github.com/Cyletix/CyI
 
 用法：
 
-- 导航和 F 键点下后先暂存，不会立刻发出
-- 点亮 Ctrl / Alt / Shift 后按 **Send**，暂存的键会带着修饰键一起发，所以 Ctrl+Shift+Del 和 Del+Ctrl+Shift 都行
-- **Clear** 只取消 Ctrl / Alt / Shift，不清暂存的键
+- 导航和 F 键**短按立即发送**，点亮 Ctrl / Alt / Shift 时会带上修饰键
+- **长按保持**：长按的键先留在暂存栈里，不会立刻发；长按时间跟设置里的「长按时长」走
+- 按 **Send** 把暂存栈里的键按顺序发出去，所以 Ctrl+Shift+Del 和 Del+Ctrl+Shift 都行
+- **Clear** 清掉修饰键和暂存栈（之前只清修饰键，Fn 键会留在栈里）
 - 暂存着 F1 等键时按字母，会先发出暂存的键，再输入字母
 - 退出 Fn 页不会丢暂存状态
 - Ctrl 左边有 **↹**，点一下立即输入 Tab，不参与暂存；Fn 页导航里的 Tab 仍是 `Tab`

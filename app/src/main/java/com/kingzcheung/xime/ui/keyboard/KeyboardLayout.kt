@@ -834,12 +834,13 @@ fun KeyboardLayout(
                             onToggle = { key -> viewModel.toggleModifier(key) },
                             // ↹ 不保持、不进栈，直接发 Tab。
                             onTab = { callbacks.onGestureAction?.invoke(GestureAction.COMMAND, "key:tab") },
-                            onClearModifiers = { viewModel.clearModifiers() },
+                            onClearModifiers = { viewModel.clearChordStack() },
                             onSend = flushPendingFunctionKeys,
                             pendingLabel = when {
                                 pendingFunctionKeys.size > 1 -> "×${pendingFunctionKeys.size}"
                                 else -> pendingFunctionKeys.lastOrNull()
                             },
+                            hasPending = pendingFunctionKeys.isNotEmpty(),
                             onOpenFunctions = {
                                 callbacks.onCommitTypedBeforeModeChange?.invoke()
                                 viewModel.showOverlay(OverlayRoute.Functions)

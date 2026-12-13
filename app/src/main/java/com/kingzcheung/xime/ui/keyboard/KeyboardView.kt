@@ -3296,22 +3296,39 @@ fun KeyboardView(
                     // 符号格是点按（松手才出字、才震），不走这里，不会震两次。
                     is OverlayRoute.Symbol, is OverlayRoute.Functions -> CompositionLocalProvider(LocalKeyReleaseFeedback provides callbacks.onKeyRelease) {
                         val functionsPage = p.route is OverlayRoute.Functions
+                        // 短按立即发；长按由 SymbolKeyboardLayout 保持到栈里。
+                        fun sendFunctionNow(symbol: String) {
+                            val modifiers = viewModel.latchedModifiers.value
+                            viewModel.pendingFunctionKeys.value.forEach { label ->
+                                val command = com.kingzcheung.xime.keyboard.PhysicalKeySymbols.commandFor(label, modifiers)
+                                if (command != null) callbacks.onGestureAction?.invoke(
+                                    com.kingzcheung.xime.keyboard.GestureAction.COMMAND, command)
+                            }
+                            val command = com.kingzcheung.xime.keyboard.PhysicalKeySymbols.commandFor(symbol, modifiers)
+                            if (command != null) callbacks.onGestureAction?.invoke(
+                                com.kingzcheung.xime.keyboard.GestureAction.COMMAND, command)
+                            viewModel.clearChordStack()
+                        }
                         SymbolKeyboardLayout(
                             categories = if (functionsPage) com.kingzcheung.xime.keyboard.PhysicalKeySymbols.categories else null,
+                            onLongPressSymbol = if (functionsPage) { symbol ->
+                                if (com.kingzcheung.xime.keyboard.PhysicalKeySymbols.keyCodeForLabel(symbol) != null) {
+                                    viewModel.pushPendingFunctionKey(symbol)
+                                }
+                            } else null,
                             onKeyPressDown = callbacks.onKeyPressDown,
                             onKeyRelease = callbacks.onKeyRelease,
                             isFloatingMode = state.isFloatingMode,
                             onSelectExact = { symbol ->
                                 if (functionsPage && com.kingzcheung.xime.keyboard.PhysicalKeySymbols.keyCodeForLabel(symbol) != null) {
-                                    // 先压栈，等「发」或字母键再带着当前修饰键发出去。
-                                    viewModel.pushPendingFunctionKey(symbol)
+                                    sendFunctionNow(symbol)
                                 } else {
                                     (callbacks.onCommitExactText ?: callbacks.onCommitText)?.invoke(symbol)
                                 }
                             },
                             onSelect = { symbol ->
                                 if (functionsPage && com.kingzcheung.xime.keyboard.PhysicalKeySymbols.keyCodeForLabel(symbol) != null) {
-                                    viewModel.pushPendingFunctionKey(symbol)
+                                    sendFunctionNow(symbol)
                                 } else if (symbol == "delete" || symbol == "clear_all" || symbol == "undo_clear" ||
                                     symbol == "enter" || symbol == "space") {
                                     callbacks.onKeyPress(symbol, false)

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
@@ -70,6 +71,11 @@ class ModifierRowTest {
         rule.waitForIdle()
     }
 
+    private fun longPress(tag: String) {
+        rule.onNodeWithTag(tag, true).performTouchInput { longClick() }
+        rule.waitForIdle()
+    }
+
     @Test fun latchedCtrlSendsCtrlLetterAndClears() {
         show()
         rule.onNodeWithTag("modifier-row", true).assertExists()
@@ -119,10 +125,18 @@ class ModifierRowTest {
             com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.SHIFT), vm.latchedModifiers.value)
     }
 
-    @Test fun fnKeyIsPendingUntilSend() {
+    @Test fun fnKeyTapSendsImmediately() {
         show()
         tap("modifier-key:fn")
         tap("symbol-key:Del")
+        assertEquals(listOf("key:forward_del"), commands)
+        assertTrue(vm.pendingFunctionKeys.value.isEmpty())
+    }
+
+    @Test fun longPressFnKeyWaitsForSend() {
+        show()
+        tap("modifier-key:fn")
+        longPress("symbol-key:Del")
         assertEquals(listOf("Del"), vm.pendingFunctionKeys.value)
         backToText()
         tap("modifier-key:ctrl")
@@ -132,17 +146,17 @@ class ModifierRowTest {
         assertEquals(listOf("key:ctrl+shift:forward_del"), commands)
     }
 
-    @Test fun clearOnlyDropsModifiersNotPendingKey() {
+    @Test fun clearAlsoDropsFnStack() {
         show()
         tap("modifier-key:fn")
-        tap("symbol-key:Del")
+        longPress("symbol-key:Del")
         backToText()
         tap("modifier-key:ctrl")
         tap("modifier-key:clear")
-        assertEquals(listOf("Del"), vm.pendingFunctionKeys.value)
+        assertTrue(vm.pendingFunctionKeys.value.isEmpty())
         assertTrue(vm.latchedModifiers.value.isEmpty())
         tap("modifier-key:send")
-        assertEquals(listOf("key:forward_del"), commands)
+        assertTrue(commands.isEmpty())
     }
 
     @Test fun tabKeyIsImmediateAndDoesNotTouchTheStack() {
@@ -155,15 +169,24 @@ class ModifierRowTest {
         assertTrue(vm.pendingFunctionKeys.value.isEmpty())
     }
 
-    @Test fun ctrlShiftDelInPushOrder() {
+    @Test fun ctrlShiftDelShortTapSendsImmediately() {
         show()
         tap("modifier-key:ctrl")
         tap("modifier-key:shift")
         tap("modifier-key:fn")
         tap("symbol-key:Del")
+        assertEquals(listOf("key:ctrl+shift:forward_del"), commands)
+        assertTrue(vm.pendingFunctionKeys.value.isEmpty())
+        assertTrue(vm.latchedModifiers.value.isEmpty())
+    }
+
+    @Test fun longPressedCtrlShiftDelWaitsForSend() {
+        show()
+        tap("modifier-key:ctrl")
+        tap("modifier-key:shift")
+        tap("modifier-key:fn")
+        longPress("symbol-key:Del")
         assertEquals(listOf("Del"), vm.pendingFunctionKeys.value)
-        assertEquals(setOf(com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.CTRL,
-            com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.SHIFT), vm.latchedModifiers.value)
         backToText()
         tap("modifier-key:send")
         assertEquals(listOf("key:ctrl+shift:forward_del"), commands)
@@ -174,8 +197,8 @@ class ModifierRowTest {
     @Test fun stackSendsAllPendingKeysInOrder() {
         show()
         tap("modifier-key:fn")
-        tap("symbol-key:Del")
-        tap("symbol-key:Home")
+        longPress("symbol-key:Del")
+        longPress("symbol-key:Home")
         assertEquals(listOf("Del", "Home"), vm.pendingFunctionKeys.value)
         backToText()
         tap("modifier-key:send")
@@ -202,7 +225,7 @@ class ModifierRowTest {
     @Test fun letterFlushesPendingStackBeforeTyping() {
         show()
         tap("modifier-key:fn")
-        tap("symbol-key:Del")
+        longPress("symbol-key:Del")
         rule.runOnIdle { vm.returnToTextKeyboard() }
         rule.waitForIdle()
         tap("qwerty-key:q")
