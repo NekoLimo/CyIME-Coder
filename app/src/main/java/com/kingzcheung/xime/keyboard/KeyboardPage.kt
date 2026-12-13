@@ -41,6 +41,8 @@ sealed interface OverlayRoute {
     data object ToolbarCustomize : OverlayRoute
     data class SplitWords(val text: String) : OverlayRoute
     data object Symbol : OverlayRoute
+    /** 实体键盘页：导航 / F1–F12 / 实体符号，由修饰键行的 Fn 打开。 */
+    data object Functions : OverlayRoute
     data object Emoji : OverlayRoute
     data object Edit : OverlayRoute
     data object ToolPanel : OverlayRoute

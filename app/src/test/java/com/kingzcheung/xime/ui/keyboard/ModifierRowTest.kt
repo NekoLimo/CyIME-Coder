@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import com.kingzcheung.xime.keyboard.GestureAction
+import com.kingzcheung.xime.keyboard.KeyboardPage
+import com.kingzcheung.xime.keyboard.OverlayRoute
 import com.kingzcheung.xime.settings.KeysConfigHelper
 import com.kingzcheung.xime.viewmodel.KeyboardUiState
 import com.kingzcheung.xime.viewmodel.KeyboardViewModel
@@ -35,6 +37,7 @@ class ModifierRowTest {
 
     private val keys = mutableListOf<String>()
     private val commands = mutableListOf<String>()
+    private lateinit var vm: KeyboardViewModel
 
     private fun show(enabled: Boolean = true) {
         val app = ApplicationProvider.getApplicationContext<Application>()
@@ -42,7 +45,7 @@ class ModifierRowTest {
         KeysConfigHelper.setActiveKeyboardSchema("")
         com.kingzcheung.xime.ui.theme.KeyboardThemes.initFromConfig(app)
         AppFonts.initialize(app)
-        val vm = KeyboardViewModel(app)
+        vm = KeyboardViewModel(app)
         rule.setContent {
             CompositionLocalProvider(
                 LocalKeyboardExplicitWidth provides true,
@@ -94,6 +97,13 @@ class ModifierRowTest {
         tap("qwerty-key:z")
         assertTrue(commands.isEmpty())
         assertTrue("z" in keys)
+    }
+
+    @Test fun fnOpensThePhysicalKeyboardPage() {
+        show()
+        tap("modifier-key:fn")
+        val page = vm.page.value
+        assertTrue(page is KeyboardPage.Overlay && page.route is OverlayRoute.Functions)
     }
 
     @Test fun hidingTheRowRestoresPlainTyping() {

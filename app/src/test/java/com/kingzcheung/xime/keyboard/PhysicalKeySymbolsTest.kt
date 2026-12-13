@@ -1,0 +1,62 @@
+package com.kingzcheung.xime.keyboard
+
+import android.view.KeyEvent
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.mockito.Mockito.mockConstruction
+
+class PhysicalKeySymbolsTest {
+    private data class Sent(val action: Int, val code: Int, val meta: Int)
+
+    private fun sentKeys(block: () -> Unit): List<Sent> {
+        val events = mutableListOf<Sent>()
+        mockConstruction(KeyEvent::class.java) { _, construction ->
+            val args = construction.arguments()
+            events += Sent(args[2] as Int, args[3] as Int, args[5] as Int)
+        }.use { block() }
+        return events
+    }
+
+    @Test fun navigationAndFunctionLabelsMapToCommands() {
+        assertEquals(KeyEvent.KEYCODE_PAGE_UP, PhysicalKeySymbols.keyCodeForLabel("PgUp"))
+        assertEquals("key:page_up", PhysicalKeySymbols.commandFor("PgUp"))
+        assertEquals("key:escape", PhysicalKeySymbols.commandFor("Esc"))
+        assertEquals("key:left", PhysicalKeySymbols.commandFor("左"))
+        assertEquals("key:f12", PhysicalKeySymbols.commandFor("F12"))
+        assertTrue(PhysicalKeySymbols.isFunctionLabel("Home"))
+        assertFalse(PhysicalKeySymbols.isFunctionLabel("!"))
+
+        assertEquals(KeyEvent.KEYCODE_PAGE_UP, PhysicalKeySymbols.keyCodeForCommand("key:page_up"))
+        assertEquals(KeyEvent.KEYCODE_F5, PhysicalKeySymbols.keyCodeForCommand("key:f5"))
+        assertEquals(null, PhysicalKeySymbols.keyCodeForCommand("ctrl:a"))
+    }
+
+    @Test fun fKeysAndNavigationAreComplete() {
+        val categories = PhysicalKeySymbols.categories.associateBy { it.id }
+        assertEquals(12, categories.getValue("functionKeys").symbols.size)
+        assertEquals((1..12).map { "F$it" }, categories.getValue("functionKeys").symbols)
+        assertTrue(categories.getValue("functionNav").symbols.containsAll(
+            listOf("Esc", "Tab", "左", "右", "上", "下", "Home", "End", "PgUp", "PgDn", "Ins", "Del")))
+    }
+
+    @Test fun physicalSymbolsCoverTheUsKeyboard() {
+        val symbols = PhysicalKeySymbols.categories.first { it.id == "physicalSymbols" }.symbols
+        val expected = listOf(
+            "`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=",
+            "~", "!", "@", "#", "$", "%", "^", "&", "*", "(", ")", "_", "+",
+            "[", "]", "\\", ";", "'", ",", ".", "/",
+            "{", "}", "|", ":", "\"", "<", ">", "?",
+        )
+        assertEquals(expected, symbols)
+    }
+
+    @Test fun keyEventsSendDownAndUp() {
+        val events = sentKeys { PhysicalKeySymbols.keyEvents(KeyEvent.KEYCODE_PAGE_DOWN, 10L) }
+        assertEquals(listOf(
+            Sent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_PAGE_DOWN, 0),
+            Sent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_PAGE_DOWN, 0),
+        ), events)
+    }
+}

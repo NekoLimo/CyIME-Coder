@@ -29,6 +29,8 @@ internal const val MODIFIER_ROW_HEIGHT_WEIGHT = 0.55f
 internal fun ModifierKeyRow(
     latched: Set<ModifierShortcuts.Modifier>,
     onToggle: (ModifierShortcuts.Modifier) -> Unit,
+    /** 打开实体键盘页（导航 / F1–F12 / 实体符号）。 */
+    onOpenFunctions: () -> Unit,
     backgroundColor: Color,
     textColor: Color,
     accentColor: Color,
@@ -61,6 +63,21 @@ internal fun ModifierKeyRow(
             )
             Spacer(Modifier.width(6.dp))
         }
-        Spacer(Modifier.weight(5f))
+        KeyButton(
+            text = "Fn",
+            onClick = onOpenFunctions,
+            backgroundColor = backgroundColor,
+            textColor = textColor,
+            fontSize = 12.sp,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .testTag("modifier-key:fn")
+                .semantics { onClick(label = "实体键盘") { onOpenFunctions(); true } },
+            shadowEnabled = shadowEnabled,
+            shadowElevation = shadowElevation,
+            shadowShapeRadius = shadowShapeRadius,
+        )
+        Spacer(Modifier.weight(4f))
     }
 }

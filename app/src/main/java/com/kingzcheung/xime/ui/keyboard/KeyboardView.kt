@@ -3294,19 +3294,33 @@ fun KeyboardView(
                     )
                     // 底栏「中文」「123」是 KeyButton，松手震动靠 LocalKeyReleaseFeedback（11-23 平板实测只震一下）；
                     // 符号格是点按（松手才出字、才震），不走这里，不会震两次。
-                    is OverlayRoute.Symbol -> CompositionLocalProvider(LocalKeyReleaseFeedback provides callbacks.onKeyRelease) { SymbolKeyboardLayout(
+                    is OverlayRoute.Symbol, is OverlayRoute.Functions -> CompositionLocalProvider(LocalKeyReleaseFeedback provides callbacks.onKeyRelease) {
+                        val functionsPage = p.route is OverlayRoute.Functions
+                        SymbolKeyboardLayout(
+                        categories = if (functionsPage) com.kingzcheung.xime.keyboard.PhysicalKeySymbols.categories else null,
                         onKeyPressDown = callbacks.onKeyPressDown,
                         onKeyRelease = callbacks.onKeyRelease,
                         isFloatingMode = state.isFloatingMode,
                         onSelectExact = { symbol ->
-                            (callbacks.onCommitExactText ?: callbacks.onCommitText)?.invoke(symbol)
+                            val command = if (functionsPage) com.kingzcheung.xime.keyboard.PhysicalKeySymbols.commandFor(symbol) else null
+                            if (command != null) {
+                                callbacks.onGestureAction?.invoke(com.kingzcheung.xime.keyboard.GestureAction.COMMAND, command)
+                            } else {
+                                (callbacks.onCommitExactText ?: callbacks.onCommitText)?.invoke(symbol)
+                            }
                         },
                         onSelect = { symbol ->
+                            val command = if (functionsPage) com.kingzcheung.xime.keyboard.PhysicalKeySymbols.commandFor(symbol) else null
                             // 删除键的清空、撤回同其他键盘（11-05「部分页面的删除键功能缺失」）；右边一列的空格、右下角回车同 26 键（12-04）。
                             // 按键音和振动已在删除键按下时给（onKeyPressDown），这里不再补一次振动。
-                            if (symbol == "delete" || symbol == "clear_all" || symbol == "undo_clear" ||
+                            if (command != null) {
+                                callbacks.onGestureAction?.invoke(com.kingzcheung.xime.keyboard.GestureAction.COMMAND, command)
+                            } else if (symbol == "delete" || symbol == "clear_all" || symbol == "undo_clear" ||
                                 symbol == "enter" || symbol == "space") {
                                 callbacks.onKeyPress(symbol, false)
+                            } else if (functionsPage) {
+                                // 实体键盘页的符号原样上屏，不跟中文全角/半角转换。
+                                (callbacks.onCommitExactText ?: callbacks.onCommitText)?.invoke(symbol)
                             } else {
                                 callbacks.onCommitText?.invoke(symbol)
                             }

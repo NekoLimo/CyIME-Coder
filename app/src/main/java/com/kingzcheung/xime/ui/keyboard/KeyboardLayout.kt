@@ -801,6 +801,10 @@ fun KeyboardLayout(
                             onToggle = { key ->
                                 latchedModifiers = if (key in latchedModifiers) latchedModifiers - key else latchedModifiers + key
                             },
+                            onOpenFunctions = {
+                                callbacks.onCommitTypedBeforeModeChange?.invoke()
+                                viewModel.showOverlay(OverlayRoute.Functions)
+                            },
                             backgroundColor = specialKeyBackgroundColor,
                             textColor = specialKeyTextColor,
                             accentColor = KeyboardThemes.getAccentColor(uiState.themeId, uiState.isDarkTheme),

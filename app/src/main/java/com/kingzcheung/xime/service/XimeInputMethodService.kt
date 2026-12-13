@@ -4545,6 +4545,12 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
             com.kingzcheung.xime.keyboard.CtrlShortcuts.BACKSPACE_COMMAND -> ctrlBackspace()
             com.kingzcheung.xime.keyboard.CtrlShortcuts.SHIFT_ENTER_COMMAND -> shiftEnter()
             else -> {
+                // 实体键盘页：key:page_up / key:f1 / key:escape …
+                val physicalKey = com.kingzcheung.xime.keyboard.PhysicalKeySymbols.keyCodeForCommand(name)
+                if (physicalKey != null) {
+                    sendPhysicalKey(physicalKey)
+                    return
+                }
                 // 英文 26 键的修饰键行：meta:ctrl+shift:a。Ctrl 单独用时仍走 Ctrl+A/C/X/V 的编辑动作。
                 val combination = com.kingzcheung.xime.keyboard.ModifierShortcuts.parse(name)
                 if (combination != null) {
@@ -4577,6 +4583,13 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         // 焦点在键盘自己的输入框时 Ctrl+Z 等给那个框，不给后面的应用。
         val connection = editorConnection()
         com.kingzcheung.xime.keyboard.CtrlShortcuts.keyEvents(letter, now).forEach { connection?.sendKeyEvent(it) }
+    }
+
+    /** 实体键盘页的导航/F 键：按普通按键发给应用（终端、编辑器直接收）。 */
+    private fun sendPhysicalKey(keyCode: Int) {
+        val connection = editorConnection()
+        com.kingzcheung.xime.keyboard.PhysicalKeySymbols.keyEvents(keyCode, SystemClock.uptimeMillis())
+            .forEach { connection?.sendKeyEvent(it) }
     }
 
     /** Alt / Shift 或它们的组合 + 字母：发按键组合，由应用自己处理。 */

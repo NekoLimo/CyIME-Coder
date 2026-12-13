@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.CompositionLocalProvider
 import com.kingzcheung.xime.keyboard.commonSymbolsFor
+import com.kingzcheung.xime.keyboard.PhysicalKeySymbols
 import com.kingzcheung.xime.keyboard.KeyboardInputPage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -95,6 +96,8 @@ fun SymbolKeyboardLayout(
     specialKeyTextColor: Color = textColor,
     onSelectExact: (String) -> Unit = onSelect,
     isFloatingMode: Boolean = false,
+    /** 覆盖默认的符号分类（实体键盘页用）；null 为常用符号页。 */
+    categories: List<SymbolCategory>? = null,
     /** 右下角回车键上的字（回车/发送/搜索…），决定画哪个图标，同 26 键回车。 */
     enterKeyText: String = "回车",
 ) {
@@ -113,7 +116,7 @@ fun SymbolKeyboardLayout(
     val literalPage = LocalKeyboardPunctuation.current.let { it != null && !it.japanese && !it.chinese && !it.numberPanel }
     // 「按键符号 › 常用符号栏」里自己填的符号、短语排在「常用」页最前面，按原样上屏（默认的「符号」键进的就是这个面板）。
     val ownCommon = LocalKeyboardInputPreferences.current.symbolsFor(SideSymbolTarget.COMMON).orEmpty()
-    val displayCategories = remember(recentSymbols, textLabel, japanese, ownCommon) {
+    val defaultCategories = remember(recentSymbols, textLabel, japanese, ownCommon) {
         listOf(SymbolCategory(name = "常用", id = "common",
                 symbols = ownCommon + commonSymbolsFor(textLabel).filterNot { it in ownCommon }),
             SymbolCategory(name = "最近", id = "recentSymbols", symbols = recentSymbols)) +
@@ -122,6 +125,7 @@ fun SymbolKeyboardLayout(
                 else category
             }
     }
+    val displayCategories = categories ?: defaultCategories
     val scope = rememberCoroutineScope()
 
     val pagerState = rememberPagerState(
@@ -228,10 +232,13 @@ fun SymbolKeyboardLayout(
                                         preserveWidth = preserveWidth,
                                         onClick = {
                                             if (onKeyPressDown != null) onKeyPressDown(symbol) else onHapticFeedback?.invoke()
-                                            val updated = RecentUsageStore.record(
-                                                context, RecentUsageStore.KEY_RECENT_SYMBOLS, symbol
-                                            )
-                                            if (!onRecentPage) recentSymbols = updated
+                                            // 导航/F 键不是要上屏的符号，不放进「最近」。
+                                            if (!PhysicalKeySymbols.isFunctionLabel(symbol)) {
+                                                val updated = RecentUsageStore.record(
+                                                    context, RecentUsageStore.KEY_RECENT_SYMBOLS, symbol
+                                                )
+                                                if (!onRecentPage) recentSymbols = updated
+                                            }
                                             if (preserveWidth || (category.id == "common" && symbol in ownCommon)) onSelectExact(symbol)
                                             else onSelect(symbol)
                                             // 锁定键打开（=「选完符号自动返回」，默认关）：符号已排进按键队列，回到打字键盘不影响上屏。
