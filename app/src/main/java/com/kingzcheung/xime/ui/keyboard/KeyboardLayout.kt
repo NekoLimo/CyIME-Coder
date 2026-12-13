@@ -218,6 +218,7 @@ fun KeyboardLayout(
     val modifierRowWeight = if (modifierRowShown) MODIFIER_ROW_HEIGHT_WEIGHT else 0f
     // 点亮状态放在 ViewModel：进出实体键盘页、切布局都保留，直到发完组合键或按「清」。
     val latchedModifiers by viewModel.latchedModifiers.collectAsStateWithLifecycle()
+    val pendingFunctionKey by viewModel.pendingFunctionKey.collectAsStateWithLifecycle()
     // 点亮修饰键后按字母：发组合键，发完自动熄灭；没点亮时原样走按键。
     val modifierLetterPress: (String) -> Unit = { key ->
         val letter = key.singleOrNull()?.lowercaseChar()?.takeIf { it in 'a'..'z' }
@@ -800,6 +801,16 @@ fun KeyboardLayout(
                             latched = latchedModifiers,
                             onToggle = { key -> viewModel.toggleModifier(key) },
                             onClearModifiers = { viewModel.clearModifiers() },
+                            onSend = {
+                                val label = viewModel.pendingFunctionKey.value
+                                if (label != null) {
+                                    val command = com.kingzcheung.xime.keyboard.PhysicalKeySymbols.commandFor(
+                                        label, viewModel.latchedModifiers.value)
+                                    if (command != null) callbacks.onGestureAction?.invoke(GestureAction.COMMAND, command)
+                                    viewModel.clearPendingFunctionKey()
+                                }
+                            },
+                            pendingLabel = pendingFunctionKey,
                             onOpenFunctions = {
                                 callbacks.onCommitTypedBeforeModeChange?.invoke()
                                 viewModel.showOverlay(OverlayRoute.Functions)

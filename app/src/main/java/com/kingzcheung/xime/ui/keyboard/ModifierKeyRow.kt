@@ -22,17 +22,22 @@ import com.kingzcheung.xime.keyboard.ModifierShortcuts
 internal const val MODIFIER_ROW_HEIGHT_WEIGHT = 0.55f
 
 /**
- * 英文 26 键顶部的修饰键行（用户 12-13）：Ctrl / Alt / Shift 各一下点亮，点亮后按字母发组合键，
- * 发完自动熄灭；再点一下取消。三个键靠左排，右侧留白不占键位。
+ * 英文 26 键顶部的修饰键行（用户 12-13）：Ctrl / Alt / Shift 各一下点亮，点亮后按字母发组合键。
+ * 旁边的 Fn 打开实体键盘页；「清」只清修饰键；「发」发送实体键盘页里挂起的键。
  */
 @Composable
 internal fun ModifierKeyRow(
     latched: Set<ModifierShortcuts.Modifier>,
     onToggle: (ModifierShortcuts.Modifier) -> Unit,
-    /** 打开实体键盘页（导航 / F1–F12 / 实体符号）。 */
-    onOpenFunctions: () -> Unit,
+    /** 打开实体键盘页（导航 / F1–F12 / 实体符号）；null 或 [showFunctionsKey] 为 false 时不画 Fn。 */
+    onOpenFunctions: (() -> Unit)? = null,
     /** 清掉所有点亮的修饰键；有修饰键点亮时这个键也显示为按下。 */
     onClearModifiers: () -> Unit,
+    /** 发送实体键盘页里挂起的键；null 时不画「发」。 */
+    onSend: (() -> Unit)? = null,
+    /** 挂起等待发送的键名，显示在「发」的角上；null 表示没有。 */
+    pendingLabel: String? = null,
+    showFunctionsKey: Boolean = true,
     backgroundColor: Color,
     textColor: Color,
     accentColor: Color,
@@ -65,21 +70,24 @@ internal fun ModifierKeyRow(
             )
             Spacer(Modifier.width(6.dp))
         }
-        KeyButton(
-            text = "Fn",
-            onClick = onOpenFunctions,
-            backgroundColor = backgroundColor,
-            textColor = textColor,
-            fontSize = 12.sp,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .testTag("modifier-key:fn")
-                .semantics { onClick(label = "实体键盘") { onOpenFunctions(); true } },
-            shadowEnabled = shadowEnabled,
-            shadowElevation = shadowElevation,
-            shadowShapeRadius = shadowShapeRadius,
-        )
+        if (showFunctionsKey && onOpenFunctions != null) {
+            KeyButton(
+                text = "Fn",
+                onClick = onOpenFunctions,
+                backgroundColor = backgroundColor,
+                textColor = textColor,
+                fontSize = 12.sp,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .testTag("modifier-key:fn")
+                    .semantics { onClick(label = "实体键盘") { onOpenFunctions(); true } },
+                shadowEnabled = shadowEnabled,
+                shadowElevation = shadowElevation,
+                shadowShapeRadius = shadowShapeRadius,
+            )
+            Spacer(Modifier.width(6.dp))
+        }
         val anyLatched = latched.isNotEmpty()
         KeyButton(
             text = "清",
@@ -97,6 +105,27 @@ internal fun ModifierKeyRow(
             shadowElevation = shadowElevation,
             shadowShapeRadius = shadowShapeRadius,
         )
-        Spacer(Modifier.weight(3f))
+        Spacer(Modifier.width(6.dp))
+        if (onSend != null) {
+            KeyButton(
+                text = "发",
+                onClick = onSend,
+                backgroundColor = if (pendingLabel != null) accentColor.copy(alpha = 0.25f) else backgroundColor,
+                textColor = if (pendingLabel != null) accentColor else textColor,
+                isHighlighted = pendingLabel != null,
+                badgeText = pendingLabel,
+                fontSize = 12.sp,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .testTag("modifier-key:send")
+                    .semantics { onClick(label = "发送待发按键") { onSend(); true } },
+                shadowEnabled = shadowEnabled,
+                shadowElevation = shadowElevation,
+                shadowShapeRadius = shadowShapeRadius,
+            )
+            Spacer(Modifier.width(6.dp))
+        }
+        Spacer(Modifier.weight(1f))
     }
 }

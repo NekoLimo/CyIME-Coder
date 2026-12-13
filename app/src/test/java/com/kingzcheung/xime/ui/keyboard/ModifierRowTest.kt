@@ -114,6 +114,30 @@ class ModifierRowTest {
             com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.SHIFT), vm.latchedModifiers.value)
     }
 
+    @Test fun fnKeyIsPendingUntilSend() {
+        show()
+        tap("modifier-key:fn")
+        tap("symbol-key:Del")
+        assertEquals("Del", vm.pendingFunctionKey.value)
+        tap("modifier-key:ctrl")
+        tap("modifier-key:shift")
+        tap("modifier-key:send")
+        assertEquals(null, vm.pendingFunctionKey.value)
+        assertEquals(listOf("key:ctrl+shift:forward_del"), commands)
+    }
+
+    @Test fun clearOnlyDropsModifiersNotPendingKey() {
+        show()
+        tap("modifier-key:fn")
+        tap("symbol-key:Del")
+        tap("modifier-key:ctrl")
+        tap("modifier-key:clear")
+        assertEquals("Del", vm.pendingFunctionKey.value)
+        assertTrue(vm.latchedModifiers.value.isEmpty())
+        tap("modifier-key:send")
+        assertEquals(listOf("key:forward_del"), commands)
+    }
+
     @Test fun clearKeyDropsLatchedModifiers() {
         show()
         tap("modifier-key:ctrl")

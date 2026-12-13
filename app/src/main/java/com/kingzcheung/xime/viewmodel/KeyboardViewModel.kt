@@ -172,6 +172,18 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
         _latchedModifiers.value = emptySet()
     }
 
+    /** 实体键盘页点下但还没发的键（等 Send）；按 Clear 只清修饰键，不清它。 */
+    private val _pendingFunctionKey = MutableStateFlow<String?>(null)
+    val pendingFunctionKey: StateFlow<String?> = _pendingFunctionKey.asStateFlow()
+
+    fun setPendingFunctionKey(label: String?) {
+        _pendingFunctionKey.value = label
+    }
+
+    fun clearPendingFunctionKey() {
+        _pendingFunctionKey.value = null
+    }
+
     private val _keyboardState = MutableStateFlow<KeyboardLayoutState>(KeyboardLayoutState.Chinese)
     val keyboardState: StateFlow<KeyboardLayoutState> = _keyboardState.asStateFlow()
 

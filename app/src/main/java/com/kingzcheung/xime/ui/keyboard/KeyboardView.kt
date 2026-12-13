@@ -287,6 +287,8 @@ fun KeyboardView(
     var retainedOverlay by remember { mutableStateOf<KeyboardPage.Overlay?>(null) }
     (page as? KeyboardPage.Overlay)?.let { if (retainedOverlay != it) retainedOverlay = it }
     val textLayout by viewModel.lastMainLayout.collectAsStateWithLifecycle()
+    val latchedModifiers by viewModel.latchedModifiers.collectAsStateWithLifecycle()
+    val pendingFunctionKey by viewModel.pendingFunctionKey.collectAsStateWithLifecycle()
     val candidatePageExpanded by viewModel.candidatePageExpanded.collectAsStateWithLifecycle()
     var candidatePageOpening by remember { mutableIntStateOf(0) }
     val candidateStripExtended by viewModel.candidateStripExtended.collectAsStateWithLifecycle()
@@ -3296,58 +3298,80 @@ fun KeyboardView(
                     // 符号格是点按（松手才出字、才震），不走这里，不会震两次。
                     is OverlayRoute.Symbol, is OverlayRoute.Functions -> CompositionLocalProvider(LocalKeyReleaseFeedback provides callbacks.onKeyRelease) {
                         val functionsPage = p.route is OverlayRoute.Functions
-                        SymbolKeyboardLayout(
-                        categories = if (functionsPage) com.kingzcheung.xime.keyboard.PhysicalKeySymbols.categories else null,
-                        onKeyPressDown = callbacks.onKeyPressDown,
-                        onKeyRelease = callbacks.onKeyRelease,
-                        isFloatingMode = state.isFloatingMode,
-                        onSelectExact = { symbol ->
-                            val command = if (functionsPage) com.kingzcheung.xime.keyboard.PhysicalKeySymbols.commandFor(
-                                symbol, viewModel.latchedModifiers.value) else null
-                            if (command != null) {
-                                callbacks.onGestureAction?.invoke(com.kingzcheung.xime.keyboard.GestureAction.COMMAND, command)
-                                viewModel.clearModifiers()
-                            } else {
-                                (callbacks.onCommitExactText ?: callbacks.onCommitText)?.invoke(symbol)
+                        Column(Modifier.fillMaxSize()) {
+                            if (functionsPage) {
+                                ModifierKeyRow(
+                                    latched = latchedModifiers,
+                                    onToggle = { viewModel.toggleModifier(it) },
+                                    onClearModifiers = { viewModel.clearModifiers() },
+                                    onSend = {
+                                        val label = viewModel.pendingFunctionKey.value
+                                        if (label != null) {
+                                            val command = com.kingzcheung.xime.keyboard.PhysicalKeySymbols.commandFor(
+                                                label, viewModel.latchedModifiers.value)
+                                            if (command != null) callbacks.onGestureAction?.invoke(
+                                                com.kingzcheung.xime.keyboard.GestureAction.COMMAND, command)
+                                            viewModel.clearPendingFunctionKey()
+                                        }
+                                    },
+                                    pendingLabel = pendingFunctionKey,
+                                    showFunctionsKey = false,
+                                    backgroundColor = specialKeyBgColor,
+                                    textColor = specialKeyTextColor,
+                                    accentColor = accentColor,
+                                    shadowEnabled = kbShadow.enabled,
+                                    shadowElevation = kbShadow.elevation.dp,
+                                    shadowShapeRadius = kbShadow.shapeRadius.dp,
+                                    modifier = Modifier.weight(MODIFIER_ROW_HEIGHT_WEIGHT),
+                                )
                             }
-                        },
-                        onSelect = { symbol ->
-                            val command = if (functionsPage) com.kingzcheung.xime.keyboard.PhysicalKeySymbols.commandFor(
-                                symbol, viewModel.latchedModifiers.value) else null
-                            // 删除键的清空、撤回同其他键盘（11-05「部分页面的删除键功能缺失」）；右边一列的空格、右下角回车同 26 键（12-04）。
-                            // 按键音和振动已在删除键按下时给（onKeyPressDown），这里不再补一次振动。
-                            if (command != null) {
-                                callbacks.onGestureAction?.invoke(com.kingzcheung.xime.keyboard.GestureAction.COMMAND, command)
-                                viewModel.clearModifiers()
-                            } else if (symbol == "delete" || symbol == "clear_all" || symbol == "undo_clear" ||
-                                symbol == "enter" || symbol == "space") {
-                                callbacks.onKeyPress(symbol, false)
-                            } else if (functionsPage) {
-                                // 实体键盘页的符号原样上屏，不跟中文全角/半角转换。
-                                (callbacks.onCommitExactText ?: callbacks.onCommitText)?.invoke(symbol)
-                            } else {
-                                callbacks.onCommitText?.invoke(symbol)
-                            }
-                        },
-                        onBack = { viewModel.returnToTextKeyboard() },
-                        onNumber = {
-                            callbacks.onCommitTypedBeforeModeChange?.invoke()
-                            viewModel.enterPanel(PanelType.NUMBER)
-                        },
-                        enterKeyText = state.enterKeyText,
-                        shadowEnabled = kbShadow.enabled,
-                        shadowElevation = kbShadow.elevation.dp,
-                        shadowShapeRadius = kbShadow.shapeRadius.dp,
-                        specialKeyBackgroundColor = specialKeyBgColor,
-                        specialKeyTextColor = specialKeyTextColor,
-                        backgroundColor = keyboardBgColor,
-                        textColor = keyTextColor,
-                        accentColor = accentColor,
-                        keyBgColor = keyBgColor,
-                        bottomPaddingDp = renderedBottomPaddingDp,
-                        modifier = panelMaterial.fillMaxWidth().fillMaxHeight(),
-                        onHapticFeedback = onHapticFeedback,
-                    ) }
+                            SymbolKeyboardLayout(
+                                categories = if (functionsPage) com.kingzcheung.xime.keyboard.PhysicalKeySymbols.categories else null,
+                                onKeyPressDown = callbacks.onKeyPressDown,
+                                onKeyRelease = callbacks.onKeyRelease,
+                                isFloatingMode = state.isFloatingMode,
+                                onSelectExact = { symbol ->
+                                    if (functionsPage && com.kingzcheung.xime.keyboard.PhysicalKeySymbols.keyCodeForLabel(symbol) != null) {
+                                        // 先挂起，等「发」再带着当前修饰键发出去。
+                                        viewModel.setPendingFunctionKey(symbol)
+                                    } else {
+                                        (callbacks.onCommitExactText ?: callbacks.onCommitText)?.invoke(symbol)
+                                    }
+                                },
+                                onSelect = { symbol ->
+                                    if (functionsPage && com.kingzcheung.xime.keyboard.PhysicalKeySymbols.keyCodeForLabel(symbol) != null) {
+                                        viewModel.setPendingFunctionKey(symbol)
+                                    } else if (symbol == "delete" || symbol == "clear_all" || symbol == "undo_clear" ||
+                                        symbol == "enter" || symbol == "space") {
+                                        callbacks.onKeyPress(symbol, false)
+                                    } else if (functionsPage) {
+                                        // 实体键盘页的符号原样上屏，不跟中文全角/半角转换。
+                                        (callbacks.onCommitExactText ?: callbacks.onCommitText)?.invoke(symbol)
+                                    } else {
+                                        callbacks.onCommitText?.invoke(symbol)
+                                    }
+                                },
+                                onBack = { viewModel.returnToTextKeyboard() },
+                                onNumber = {
+                                    callbacks.onCommitTypedBeforeModeChange?.invoke()
+                                    viewModel.enterPanel(PanelType.NUMBER)
+                                },
+                                enterKeyText = state.enterKeyText,
+                                shadowEnabled = kbShadow.enabled,
+                                shadowElevation = kbShadow.elevation.dp,
+                                shadowShapeRadius = kbShadow.shapeRadius.dp,
+                                specialKeyBackgroundColor = specialKeyBgColor,
+                                specialKeyTextColor = specialKeyTextColor,
+                                backgroundColor = keyboardBgColor,
+                                textColor = keyTextColor,
+                                accentColor = accentColor,
+                                keyBgColor = keyBgColor,
+                                bottomPaddingDp = renderedBottomPaddingDp,
+                                modifier = panelMaterial.fillMaxWidth().weight(if (functionsPage) 4f - MODIFIER_ROW_HEIGHT_WEIGHT else 1f),
+                                onHapticFeedback = onHapticFeedback,
+                            )
+                        }
+                    }
                     is OverlayRoute.SplitWords -> SplitWordsView(
                         text = p.route.text,
                         backgroundColor = keyboardBgColor,
