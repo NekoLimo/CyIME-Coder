@@ -13,7 +13,7 @@ CyIME 的代码向分支，基于 [Cyletix/CyIME](https://github.com/Cyletix/CyI
 
 - 应用名：**CyIME-Coder**
 - 包名：`com.nekolimo.cyime.coder`（官方是 `com.cyletix.cyime`，两者可以并存）
-- 版本：`1.16.11-coder.9`，来自上游 1.16.11
+- 版本：`1.16.11-coder.10`，来自上游 1.16.11
 - 签名：优先用仓库 Secrets 里的发布 keystore；没配置时回退 GitHub Actions 的 debug 签名
 - 保留了「非官方安装包」提示，没有冒充官方发布
 
@@ -49,6 +49,7 @@ CyIME 的代码向分支，基于 [Cyletix/CyIME](https://github.com/Cyletix/CyI
 - **Clear** 只把修饰键从栈里拿掉，导航/F 键留在栈里；**Send** 在 Clear 旁边，有键时会亮并显示键名或数量。栈放在 ViewModel，退出 Fn 页不丢。
 - Ctrl 左边多一个 **↹**：不保持、不进栈，点一下立刻发 Tab；栈里有内容也不影响它。Fn 页导航里的 Tab 仍然是英文 `Tab`。
 - 打开 Fn 页后不再显示 Ctrl/Clear/Send 那一条；Fn 页只负责把导航/F 键压栈，退出后回主键盘按 **Send**。
+- 回车仍由 `EnterKeyAction` 决定：有搜索/前往/下一项/完成就执行动作，多行/发送框换行，终端发回车键。修饰键行的 Shift + 回车发 Shift+Enter（换行），Ctrl + 回车发 Ctrl+Enter（发送）；和 Hacker's Keyboard 的 Shift+回车一致。
 - 导航/F 键不会进「最近使用」，也不会被当成文本记进词库。
 - 实现：`keyboard/PhysicalKeySymbols.kt`、`ui/keyboard/SymbolKeyboardLayout.kt`、`ui/keyboard/KeyboardView.kt`、`service/XimeInputMethodService.kt`
 
@@ -71,7 +72,7 @@ CyIME 的代码向分支，基于 [Cyletix/CyIME](https://github.com/Cyletix/CyI
 安装包由 GitHub Actions 构建并发布在 [Releases](https://github.com/NekoLimo/CyIME-Coder/releases)。
 
 - 工作流：`.github/workflows/coder-release.yml`
-- 手动触发：Actions → **Build APK and Publish Release** → Run workflow；也可以推一个 `coder-*` 标签，例如 `git tag coder-1.16.11-coder.13 && git push neko coder-1.16.11-coder.13`
+- 手动触发：Actions → **Build APK and Publish Release** → Run workflow；也可以推一个 `coder-*` 标签，例如 `git tag coder-1.16.11-coder.14 && git push neko coder-1.16.11-coder.14`
 - 产物：arm64-v8a APK + `SHA256SUMS.txt` + `signature.txt`
 - 离线翻译库：上游 `models` Release 的 `libcytranslate` 已 404，CI 会从官方 1.16.11 arm64 APK 提取同一份 arm64 库并校验 SHA-256
 - 正式发布签名：在仓库 **Settings → Secrets and variables → Actions** 配置 `SIGNING_KEY`（keystore 的 base64）、`KEY_STORE_PASSWORD`、`ALIAS`、`KEY_PASSWORD`，工作流会改跑 `assembleRelease` 并用你的 keystore 签名；没有这些 Secrets 时回退 debug 签名

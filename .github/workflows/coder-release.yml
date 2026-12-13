@@ -221,7 +221,7 @@ jobs:
           - 版本：${{ steps.meta.outputs.version }}
           - 提交：${{ github.sha }}
           - 构建：GitHub Actions #${{ github.run_number }}
-          - 改动：剪贴板新增「代码」分类；英文 26 键新增 Ctrl / Alt / Shift 修饰键行和 Fn 实体键盘页（导航 / F1–F12 / US 实体符号）；修饰键和 Fn 键共用一个栈，按 Send 或字母时整栈出栈，顺序无关；Clear 只移除修饰键；Ctrl 左边加不保持的 ↹；Fn 页不再显示 Ctrl/Clear/Send 行
+          - 改动：剪贴板新增「代码」分类；英文 26 键新增 Ctrl / Alt / Shift 修饰键行和 Fn 实体键盘页（导航 / F1–F12 / US 实体符号）；修饰键和 Fn 键共用一个栈，按 Send 或字母时整栈出栈，顺序无关；Clear 只移除修饰键；Ctrl 左边加不保持的 ↹；Fn 页不再显示 Ctrl/Clear/Send 行；修饰键行 Shift+回车换行、Ctrl+回车发送
 
           **安装**：包名和官方 CyIME 不同，可以和官方版并存。以后覆盖更新必须使用同一把签名；签名变化时需要先卸载。SHA-256 见 SHA256SUMS.txt，签名证书见 signature.txt。
           EOF
@@ -235,7 +235,7 @@ jobs:
         run: |
           gh release delete coder-1.16.11-1 --yes --cleanup-tag || true
           if [ "$SIGNING_KIND" = "release" ]; then
-            for old in coder-1.16.11-coder.1 coder-1.16.11-coder.5 coder-1.16.11-coder.6 coder-1.16.11-coder.7 coder-1.16.11-coder.8 coder-1.16.11-coder.9 coder-1.16.11-coder.10 coder-1.16.11-coder.11 coder-1.16.11-coder.12; do
+            for old in coder-1.16.11-coder.1 coder-1.16.11-coder.5 coder-1.16.11-coder.6 coder-1.16.11-coder.7 coder-1.16.11-coder.8 coder-1.16.11-coder.9 coder-1.16.11-coder.10 coder-1.16.11-coder.11 coder-1.16.11-coder.12 coder-1.16.11-coder.13; do
               [ "$CURRENT_TAG" != "$old" ] && gh release delete "$old" --yes --cleanup-tag || true
             done
           fi

@@ -1685,21 +1685,50 @@ fun KeyboardLayout(
                             val shiftEnter: () -> Unit = {
                                 onGestureAction(GestureAction.COMMAND, com.kingzcheung.xime.keyboard.CtrlShortcuts.SHIFT_ENTER_COMMAND)
                             }
+                            val chordEnter: () -> Unit = {
+                                val stack = viewModel.chordStack.value
+                                val chordModifiers = stack
+                                    .filterIsInstance<com.kingzcheung.xime.keyboard.ChordEntry.Modifier>()
+                                    .mapTo(linkedSetOf()) { it.value }
+                                val chordFunctions = stack
+                                    .filterIsInstance<com.kingzcheung.xime.keyboard.ChordEntry.Function>()
+                                    .map { it.label }
+                                if (chordFunctions.isNotEmpty()) {
+                                    chordFunctions.forEach { label ->
+                                        val command = com.kingzcheung.xime.keyboard.PhysicalKeySymbols.commandFor(
+                                            label, chordModifiers)
+                                        if (command != null) onGestureAction(GestureAction.COMMAND, command)
+                                    }
+                                    viewModel.clearChordStack()
+                                }
+                                if (!shiftSlideTargets.ctrlEnter()) {
+                                    when {
+                                        // 修饰键行的 Shift 是独立状态，也要让回车换行（不是普通回车/发送）。
+                                        com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.SHIFT in chordModifiers -> {
+                                            viewModel.clearChordStack()
+                                            shiftEnter()
+                                        }
+                                        com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.CTRL in chordModifiers -> {
+                                            viewModel.clearChordStack()
+                                            onGestureAction(GestureAction.COMMAND,
+                                                com.kingzcheung.xime.keyboard.CtrlShortcuts.ENTER_COMMAND)
+                                        }
+                                        viewModel.shiftMode.value == ShiftMode.HELD -> {
+                                            // 算用过 Shift：松开 Shift 不再当点按切大小写。
+                                            viewModel.onCharacterTyped()
+                                            shiftEnter()
+                                        }
+                                        else -> onKeyPress("enter")
+                                    }
+                                }
+                            }
                             DisposableEffect(shiftSlideTargets) { onDispose { shiftSlideTargets.remove(enterTargetId) } }
                             androidx.compose.runtime.SideEffect {
                                 if (enterBounds != Rect.Zero) shiftSlideTargets.putEnter(enterTargetId, enterBounds, shiftEnter)
                             }
                             ActionKeyButton(
                                 text = heldEnterText(enterKeyText, shiftSlideTargets.ctrlFaces, shiftMode == ShiftMode.HELD),
-                                onClick = {
-                                    if (!shiftSlideTargets.ctrlEnter()) {
-                                        if (viewModel.shiftMode.value == ShiftMode.HELD) {
-                                            // 算用过 Shift：松开 Shift 不再当点按切大小写。
-                                            viewModel.onCharacterTyped()
-                                            shiftEnter()
-                                        } else onKeyPress("enter")
-                                    }
-                                },
+                                onClick = chordEnter,
                                 backgroundColor = specialKeyBackgroundColor,
                                 textColor = specialKeyTextColor,
                                 modifier = Modifier.weight(bottom.enter).testTag("qwerty-enter-key")

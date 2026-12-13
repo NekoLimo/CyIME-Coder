@@ -183,6 +183,22 @@ class ModifierRowTest {
         assertTrue(vm.pendingFunctionKeys.value.isEmpty())
     }
 
+    @Test fun modifierShiftEnterSendsShiftEnter() {
+        show()
+        tap("modifier-key:shift")
+        tap("qwerty-enter-key")
+        assertEquals(listOf("shift:enter"), commands)
+        assertTrue(vm.latchedModifiers.value.isEmpty())
+    }
+
+    @Test fun modifierCtrlEnterSendsCtrlEnter() {
+        show()
+        tap("modifier-key:ctrl")
+        tap("qwerty-enter-key")
+        assertEquals(listOf("ctrl:enter"), commands)
+        assertTrue(vm.latchedModifiers.value.isEmpty())
+    }
+
     @Test fun letterFlushesPendingStackBeforeTyping() {
         show()
         tap("modifier-key:fn")
