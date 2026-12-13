@@ -115,7 +115,7 @@ jobs:
           elif [ "${{ github.ref_type }}" = "tag" ]; then
             TAG="${GITHUB_REF_NAME}"
           else
-            TAG="coder-${VERSION}-${GITHUB_RUN_NUMBER}"
+            TAG="coder-${VERSION}"
           fi
           TAG=${TAG//\//-}
           PRERELEASE="${{ github.event.inputs.prerelease }}"
@@ -141,15 +141,24 @@ jobs:
           cat > dist/release-notes.md <<EOF
           CyIME-Coder 自动构建（debug 签名，arm64-v8a）。
 
+          - 基于：Cyletix/CyIME 1.16.11 的修改版，非官方构建
+          - 包名：com.nekolimo.cyime.coder（和官方 com.cyletix.cyime 并存）
           - 版本：${{ steps.meta.outputs.version }}
           - 提交：${{ github.sha }}
           - 构建：GitHub Actions #${{ github.run_number }}
           - 改动：剪贴板新增「代码」分类；英文 26 键新增 Ctrl / Alt / Shift 修饰键行
 
-          **安装**：这是调试签名包，和官方 CyIME 的签名不同。手机上如果装着官方版，先卸载再安装；以后覆盖更新也要用同一个调试签名，若签名变化同样需要先卸载。
+          **安装**：这是调试签名包，和官方 CyIME 的签名不同。手机上如果装着官方版，不需要卸载，两者可以并存；以后覆盖更新也要用同一个调试签名，若签名变化需要先卸载。
 
           SHA-256 见 SHA256SUMS.txt。
           EOF
+
+      - name: Remove superseded non-compliant release
+        # 旧 tag 用的是官方包名/版本号，不符合上游对 fork 的要求；新版本发布时一并删掉。
+        if: steps.meta.outputs.tag == 'coder-1.16.11-coder.1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release delete coder-1.16.11-1 --yes --cleanup-tag || true
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3

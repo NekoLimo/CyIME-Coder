@@ -1,3 +1,5 @@
+> This is the upstream CyIME README translation, not the fork's README. For CyIME-Coder's identity and changes, see [README.md](README.md).
+
 <h1 align="center">CyIME</h1>
 
 <p align="center">

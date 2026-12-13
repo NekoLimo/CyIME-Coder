@@ -1,3 +1,5 @@
+> 這是上游 CyIME README 的翻譯，不是本分支的說明。CyIME-Coder 的身份和改動見 [README.md](README.md)。
+
 <h1 align="center">CyIME</h1>
 
 <p align="center">

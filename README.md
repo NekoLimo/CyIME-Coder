@@ -1,11 +1,21 @@
 # CyIME-Coder
 
 CyIME 的代码向分支，基于 [Cyletix/CyIME](https://github.com/Cyletix/CyIME) 1.16.11。
-上游是一款基于 Rime 的 Android 输入法；本分支在它的基础上加了两项和写代码有关的功能，
-包名、版本号、签名、构建方式和上游保持一致。
+上游是一款基于 Rime 的 Android 输入法；本分支在它的基础上加了两项和写代码有关的功能。
+这是**非官方修改版**，不是 Cyletix 发布的 CyIME。
 
 原版 README（功能、下载、安装、构建、鸣谢）保留在 **[README.original.md](README.original.md)**，
 查完整说明、装官方包或对照上游改动时看那一份。
+
+## 身份
+
+按上游对 fork 发布安装包的要求，应用名、包名和版本号都和官方分开：
+
+- 应用名：**CyIME-Coder**
+- 包名：`com.nekolimo.cyime.coder`（官方是 `com.cyletix.cyime`，两者可以并存）
+- 版本：`1.16.11-coder.1`，来自上游 1.16.11
+- 签名：GitHub Actions 的 debug 签名，不是官方签名
+- 保留了「非官方安装包」提示，没有冒充官方发布
 
 ## 这个分支改了什么
 
@@ -45,15 +55,16 @@ CyIME 的代码向分支，基于 [Cyletix/CyIME](https://github.com/Cyletix/CyI
 安装包由 GitHub Actions 构建并发布在 [Releases](https://github.com/NekoLimo/CyIME-Coder/releases)。
 
 - 工作流：`.github/workflows/coder-release.yml`
-- 手动触发：Actions → **Build APK and Publish Release** → Run workflow；也可以推一个 `coder-*` 标签，例如 `git tag coder-1.16.11-1 && git push neko coder-1.16.11-1`
+- 手动触发：Actions → **Build APK and Publish Release** → Run workflow；也可以推一个 `coder-*` 标签，例如 `git tag coder-1.16.11-coder.1 && git push neko coder-1.16.11-coder.1`
 - 产物：arm64-v8a 的 debug APK（debug keystore 签名）+ `SHA256SUMS.txt`
-- 这是调试签名，和官方 CyIME 的签名不同；手机上装着官方版时，覆盖安装前要先卸载，之后每次更新也要用同一个调试签名
+- 包名和官方不同，可以和官方 CyIME 并存；以后覆盖更新也要用同一个调试签名，签名变化时需要先卸载
 
 ## 和上游的关系
 
-- 没有改包名、版本号、签名和发布配置。
+- 按上游 README 对 fork 的要求改了应用名、包名和版本号；没有使用官方签名，也没有冒充官方发布。
+- 源码 namespace 仍是 `com.kingzcheung.xime`，插件 ID、`xime.yaml` / `xime.custom.yaml`、偏好设置和词库等持久化标识保持不变，方便继续合并上游。
 - 同步上游时，上游对 README 的修改合并到 `README.original.md`；本文件只维护本分支自己的改动说明。
-- 除上面两项功能和对应的设置、测试、文档外，没有其他改动。
+- 除上面两项功能、身份信息和对应的设置、测试、文档外，没有其他改动。
 
 ## 许可证
 
