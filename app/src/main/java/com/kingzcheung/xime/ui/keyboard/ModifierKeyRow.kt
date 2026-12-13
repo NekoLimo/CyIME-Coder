@@ -108,17 +108,17 @@ internal fun ModifierKeyRow(
         }
         val anyLatched = latched.isNotEmpty()
         KeyButton(
-            text = "清",
+            text = "Clear",
             onClick = onClearModifiers,
             backgroundColor = if (anyLatched) accentColor.copy(alpha = 0.25f) else backgroundColor,
             textColor = if (anyLatched) accentColor else textColor,
             isHighlighted = anyLatched,
-            fontSize = 12.sp,
+            fontSize = 10.sp,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
                 .testTag("modifier-key:clear")
-                .semantics { onClick(label = "清除修饰键") { onClearModifiers(); true } },
+                .semantics { onClick(label = "Clear modifiers") { onClearModifiers(); true } },
             shadowEnabled = shadowEnabled,
             shadowElevation = shadowElevation,
             shadowShapeRadius = shadowShapeRadius,
@@ -126,18 +126,18 @@ internal fun ModifierKeyRow(
         Spacer(Modifier.width(6.dp))
         if (onSend != null) {
             KeyButton(
-                text = "发",
+                text = "Send",
                 onClick = onSend,
                 backgroundColor = if (pendingLabel != null) accentColor.copy(alpha = 0.25f) else backgroundColor,
                 textColor = if (pendingLabel != null) accentColor else textColor,
                 isHighlighted = pendingLabel != null,
                 badgeText = pendingLabel,
-                fontSize = 12.sp,
+                fontSize = 10.sp,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .testTag("modifier-key:send")
-                    .semantics { onClick(label = "发送待发按键") { onSend(); true } },
+                    .semantics { onClick(label = "Send pending keys") { onSend(); true } },
                 shadowEnabled = shadowEnabled,
                 shadowElevation = shadowElevation,
                 shadowShapeRadius = shadowShapeRadius,

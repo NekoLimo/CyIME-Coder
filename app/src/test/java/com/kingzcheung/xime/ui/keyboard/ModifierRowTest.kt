@@ -99,6 +99,11 @@ class ModifierRowTest {
         assertTrue("z" in keys)
     }
 
+    private fun backToText() {
+        rule.runOnIdle { vm.returnToTextKeyboard() }
+        rule.waitForIdle()
+    }
+
     @Test fun fnOpensThePhysicalKeyboardPageAndKeepsModifiers() {
         show()
         tap("modifier-key:ctrl")
@@ -119,6 +124,7 @@ class ModifierRowTest {
         tap("modifier-key:fn")
         tap("symbol-key:Del")
         assertEquals(listOf("Del"), vm.pendingFunctionKeys.value)
+        backToText()
         tap("modifier-key:ctrl")
         tap("modifier-key:shift")
         tap("modifier-key:send")
@@ -130,6 +136,7 @@ class ModifierRowTest {
         show()
         tap("modifier-key:fn")
         tap("symbol-key:Del")
+        backToText()
         tap("modifier-key:ctrl")
         tap("modifier-key:clear")
         assertEquals(listOf("Del"), vm.pendingFunctionKeys.value)
@@ -157,6 +164,7 @@ class ModifierRowTest {
         assertEquals(listOf("Del"), vm.pendingFunctionKeys.value)
         assertEquals(setOf(com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.CTRL,
             com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.SHIFT), vm.latchedModifiers.value)
+        backToText()
         tap("modifier-key:send")
         assertEquals(listOf("key:ctrl+shift:forward_del"), commands)
         assertTrue(vm.pendingFunctionKeys.value.isEmpty())
@@ -169,6 +177,7 @@ class ModifierRowTest {
         tap("symbol-key:Del")
         tap("symbol-key:Home")
         assertEquals(listOf("Del", "Home"), vm.pendingFunctionKeys.value)
+        backToText()
         tap("modifier-key:send")
         assertEquals(listOf("key:forward_del", "key:home"), commands)
         assertTrue(vm.pendingFunctionKeys.value.isEmpty())
