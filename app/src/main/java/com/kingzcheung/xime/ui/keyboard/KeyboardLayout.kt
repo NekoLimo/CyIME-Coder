@@ -832,6 +832,8 @@ fun KeyboardLayout(
                         ModifierKeyRow(
                             latched = latchedModifiers,
                             onToggle = { key -> viewModel.toggleModifier(key) },
+                            // ↹ 不保持、不进栈，直接发 Tab。
+                            onTab = { callbacks.onGestureAction?.invoke(GestureAction.COMMAND, "key:tab") },
                             onClearModifiers = { viewModel.clearModifiers() },
                             onSend = flushPendingFunctionKeys,
                             pendingLabel = when {

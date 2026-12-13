@@ -138,6 +138,16 @@ class ModifierRowTest {
         assertEquals(listOf("key:forward_del"), commands)
     }
 
+    @Test fun tabKeyIsImmediateAndDoesNotTouchTheStack() {
+        show()
+        tap("modifier-key:ctrl")
+        tap("modifier-key:tab")
+        assertEquals(listOf("key:tab"), commands)
+        assertEquals(setOf(com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.CTRL),
+            vm.latchedModifiers.value)
+        assertTrue(vm.pendingFunctionKeys.value.isEmpty())
+    }
+
     @Test fun ctrlShiftDelInPushOrder() {
         show()
         tap("modifier-key:ctrl")

@@ -3303,6 +3303,8 @@ fun KeyboardView(
                                 ModifierKeyRow(
                                     latched = latchedModifiers,
                                     onToggle = { viewModel.toggleModifier(it) },
+                                    // ↹ 不保持、不进栈，直接发 Tab。
+                                    onTab = { callbacks.onGestureAction?.invoke(com.kingzcheung.xime.keyboard.GestureAction.COMMAND, "key:tab") },
                                     onClearModifiers = { viewModel.clearModifiers() },
                                     onSend = {
                                         val pending = viewModel.pendingFunctionKeys.value

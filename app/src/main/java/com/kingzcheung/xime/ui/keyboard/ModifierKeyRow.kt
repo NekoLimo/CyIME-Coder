@@ -29,6 +29,8 @@ internal const val MODIFIER_ROW_HEIGHT_WEIGHT = 0.55f
 internal fun ModifierKeyRow(
     latched: Set<ModifierShortcuts.Modifier>,
     onToggle: (ModifierShortcuts.Modifier) -> Unit,
+    /** Ctrl 前面的 ↹：不保持、不进栈，点一下立刻发 Tab。 */
+    onTab: () -> Unit,
     /** 打开实体键盘页（导航 / F1–F12 / 实体符号）；null 或 [showFunctionsKey] 为 false 时不画 Fn。 */
     onOpenFunctions: (() -> Unit)? = null,
     /** 清掉所有点亮的修饰键；有修饰键点亮时这个键也显示为按下。 */
@@ -50,6 +52,22 @@ internal fun ModifierKeyRow(
         modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("modifier-row"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        KeyButton(
+            text = "↹",
+            onClick = onTab,
+            backgroundColor = backgroundColor,
+            textColor = textColor,
+            fontSize = 14.sp,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .testTag("modifier-key:tab")
+                .semantics { onClick(label = "Tab") { onTab(); true } },
+            shadowEnabled = shadowEnabled,
+            shadowElevation = shadowElevation,
+            shadowShapeRadius = shadowShapeRadius,
+        )
+        Spacer(Modifier.width(6.dp))
         ModifierShortcuts.Modifier.entries.forEach { key ->
             val latchedKey = key in latched
             KeyButton(
