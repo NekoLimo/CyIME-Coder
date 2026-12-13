@@ -287,6 +287,7 @@ fun KeyboardView(
     var retainedOverlay by remember { mutableStateOf<KeyboardPage.Overlay?>(null) }
     (page as? KeyboardPage.Overlay)?.let { if (retainedOverlay != it) retainedOverlay = it }
     val textLayout by viewModel.lastMainLayout.collectAsStateWithLifecycle()
+    val pendingFunctionKeys by viewModel.pendingFunctionKeys.collectAsStateWithLifecycle()
     val candidatePageExpanded by viewModel.candidatePageExpanded.collectAsStateWithLifecycle()
     var candidatePageOpening by remember { mutableIntStateOf(0) }
     val candidateStripExtended by viewModel.candidateStripExtended.collectAsStateWithLifecycle()
@@ -3311,6 +3312,7 @@ fun KeyboardView(
                         }
                         SymbolKeyboardLayout(
                             categories = if (functionsPage) com.kingzcheung.xime.keyboard.PhysicalKeySymbols.categories else null,
+                            heldSymbols = if (functionsPage) pendingFunctionKeys.toSet() else emptySet(),
                             onLongPressSymbol = if (functionsPage) { symbol ->
                                 if (com.kingzcheung.xime.keyboard.PhysicalKeySymbols.keyCodeForLabel(symbol) != null) {
                                     viewModel.pushPendingFunctionKey(symbol)

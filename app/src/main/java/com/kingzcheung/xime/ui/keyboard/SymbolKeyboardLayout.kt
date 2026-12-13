@@ -100,6 +100,8 @@ fun SymbolKeyboardLayout(
     categories: List<SymbolCategory>? = null,
     /** 实体键盘页：长按导航/F 键保持到栈里；传 null 时所有键都只有点按。 */
     onLongPressSymbol: ((String) -> Unit)? = null,
+    /** 已长按保持的键：一直画成按下态，直到 Send/Clear 或短按清栈。 */
+    heldSymbols: Set<String> = emptySet(),
     /** 右下角回车键上的字（回车/发送/搜索…），决定画哪个图标，同 26 键回车。 */
     enterKeyText: String = "回车",
 ) {
@@ -246,6 +248,7 @@ fun SymbolKeyboardLayout(
                                             // 锁定键打开（=「选完符号自动返回」，默认关）：符号已排进按键队列，回到打字键盘不影响上屏。
                                             if (returnAfterPick) onBack()
                                         },
+                                        held = symbol in heldSymbols,
                                         onLongClick = onLongPressSymbol
                                             ?.takeIf { PhysicalKeySymbols.isFunctionLabel(symbol) }
                                             ?.let { action -> {
@@ -462,6 +465,8 @@ private fun SymbolButton(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     longPressTimeoutMs: Long? = null,
+    /** 长按保持后一直显示按下态。 */
+    held: Boolean = false,
     modifier: Modifier = Modifier,
     textColor: Color = Color.Unspecified,
     backgroundColor: Color,
@@ -472,7 +477,7 @@ private fun SymbolButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val keyDown by interactionSource.collectIsPressedAsState()
-    val isPressed = LocalKeyboardInputPreferences.current.keyHighlightEnabled && keyDown
+    val isPressed = held || (LocalKeyboardInputPreferences.current.keyHighlightEnabled && keyDown)
     Box(
         modifier = modifier
             .tolerantClick(
