@@ -150,6 +150,13 @@ private fun LayoutDisplayPage(
                             perOrientation = it; com.kingzcheung.xime.settings.OrientationLayouts.setEnabled(context, it)
                         })
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                    // 修饰键行（用户 12-13，默认开）：英文 26 键字母上方一排 Ctrl / Alt / Shift。
+                    val modifierPrefs = com.kingzcheung.xime.ui.keyboard.rememberKeyboardInputPreferences()
+                    SettingsToggleItem(Icons.TwoTone.Keyboard, "修饰键行",
+                        "英文 26 键上方加一排 Ctrl / Alt / Shift，点亮后按字母发组合键",
+                        checked = modifierPrefs.modifierRow,
+                        onCheckedChange = { SettingsPreferences.setModifierRowEnabled(context, it) })
+                    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                     SettingsItem(Icons.TwoTone.EmojiSymbols, KEY_EDITOR_TITLE, "每个键的符号和滑动动作（26 键、九键）、角标输入与反转方向、侧栏和数字行",
                         onClick = { openKeyEditor(context) }, showArrow = true)
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp))

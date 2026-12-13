@@ -4544,20 +4544,49 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
             com.kingzcheung.xime.keyboard.CtrlShortcuts.ENTER_COMMAND -> ctrlEnter()
             com.kingzcheung.xime.keyboard.CtrlShortcuts.BACKSPACE_COMMAND -> ctrlBackspace()
             com.kingzcheung.xime.keyboard.CtrlShortcuts.SHIFT_ENTER_COMMAND -> shiftEnter()
-            else -> com.kingzcheung.xime.keyboard.CtrlShortcuts.letterOf(name)?.let { letter ->
-                // Ctrl+A/C/X/V 和编辑面板的全选、复制、剪切、粘贴同一路；终端里 Ctrl+C 等是终端自己的键，照旧发按键。
-                val editing = com.kingzcheung.xime.keyboard.CtrlShortcuts.editingAction(letter)
-                if (editing != null && !isTerminalEditor()) {
-                    schemaController.handleToolbarEditingAction(editing)
-                    return@let
+            else -> {
+                // 英文 26 键的修饰键行：meta:ctrl+shift:a。Ctrl 单独用时仍走 Ctrl+A/C/X/V 的编辑动作。
+                val combination = com.kingzcheung.xime.keyboard.ModifierShortcuts.parse(name)
+                if (combination != null) {
+                    val (modifiers, letter) = combination
+                    if (modifiers == setOf(com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.CTRL)) {
+                        sendCtrlLetter(letter)
+                    } else {
+                        sendModifierLetter(modifiers, letter)
+                    }
+                } else {
+                    com.kingzcheung.xime.keyboard.CtrlShortcuts.letterOf(name)?.let { sendCtrlLetter(it) }
+                        ?: FileLogger.w(TAG, "Unknown command: $name")
                 }
-                // 屏幕上的符号键按住当 Ctrl：和实体键盘一样把 Ctrl+字母交给应用，编码中的拼音不动。
-                val now = SystemClock.uptimeMillis()
-                // 焦点在键盘自己的输入框时 Ctrl+Z 等给那个框，不给后面的应用。
-                val connection = editorConnection()
-                com.kingzcheung.xime.keyboard.CtrlShortcuts.keyEvents(letter, now).forEach { connection?.sendKeyEvent(it) }
-            } ?: FileLogger.w(TAG, "Unknown command: $name")
+            }
         }
+    }
+
+    /**
+     * Ctrl+字母：A/C/X/V 和编辑面板的全选、复制、剪切、粘贴同一路；终端里 Ctrl+C 等是终端自己的键，照旧发按键；
+     * 其他字母交给应用（[com.kingzcheung.xime.keyboard.CtrlShortcuts.keyEvents]）。
+     */
+    private fun sendCtrlLetter(letter: Char) {
+        val editing = com.kingzcheung.xime.keyboard.CtrlShortcuts.editingAction(letter)
+        if (editing != null && !isTerminalEditor()) {
+            schemaController.handleToolbarEditingAction(editing)
+            return
+        }
+        // 屏幕上的符号键按住当 Ctrl：和实体键盘一样把 Ctrl+字母交给应用，编码中的拼音不动。
+        val now = SystemClock.uptimeMillis()
+        // 焦点在键盘自己的输入框时 Ctrl+Z 等给那个框，不给后面的应用。
+        val connection = editorConnection()
+        com.kingzcheung.xime.keyboard.CtrlShortcuts.keyEvents(letter, now).forEach { connection?.sendKeyEvent(it) }
+    }
+
+    /** Alt / Shift 或它们的组合 + 字母：发按键组合，由应用自己处理。 */
+    private fun sendModifierLetter(
+        modifiers: Set<com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier>,
+        letter: Char,
+    ) {
+        val connection = editorConnection()
+        com.kingzcheung.xime.keyboard.ModifierShortcuts.keyEvents(letter, modifiers, SystemClock.uptimeMillis())
+            .forEach { connection?.sendKeyEvent(it) }
     }
 
     /**

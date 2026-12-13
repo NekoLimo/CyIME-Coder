@@ -72,6 +72,7 @@ internal object KeySettingsBackup {
         (migrationKeys + setOf(
             LetterSwipeBindings.LEGACY_ZXCV_KEY,
             "number_row",
+            SettingsPreferences.KEY_MODIFIER_ROW,
             "swipe_up_hints_enabled",
             "swipe_down_hints_enabled",
             "reverse_symbol_swipe",

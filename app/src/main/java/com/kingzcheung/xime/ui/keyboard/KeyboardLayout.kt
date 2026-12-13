@@ -212,6 +212,23 @@ fun KeyboardLayout(
         if (numberRowShown(numberRowPrefs.numberRow, zhuyin)) numberRowPrefs.numberRowKeys() else emptyList()
     }
     val numberRowWeight = if (numberKeys.isEmpty()) 0f else numberRowHeightWeight(numberRowPrefs.numberRowFullHeight)
+    // 修饰键行（用户 12-13，默认开）：只加在英文 26 键字母上方；注音、14 键、蜂窝、分体和语音模式不加。
+    val modifierRowShown = numberRowPrefs.modifierRow && isAsciiMode && !fourteenKey && !zhuyin && !honeycomb &&
+        !splitKeyboard && !uiState.isVoiceMode && letterKeyboardFrame(keyRows) != null
+    val modifierRowWeight = if (modifierRowShown) MODIFIER_ROW_HEIGHT_WEIGHT else 0f
+    var latchedModifiers by remember { mutableStateOf(emptySet<com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier>()) }
+    LaunchedEffect(modifierRowShown) { if (!modifierRowShown) latchedModifiers = emptySet() }
+    // 点亮修饰键后按字母：发组合键，发完自动熄灭；没点亮时原样走按键。
+    val modifierLetterPress: (String) -> Unit = { key ->
+        val letter = key.singleOrNull()?.lowercaseChar()?.takeIf { it in 'a'..'z' }
+        if (modifierRowShown && latchedModifiers.isNotEmpty() && letter != null) {
+            callbacks.onGestureAction?.invoke(GestureAction.COMMAND,
+                com.kingzcheung.xime.keyboard.ModifierShortcuts.command(latchedModifiers, letter))
+            latchedModifiers = emptySet()
+        } else {
+            onKeyPress(key)
+        }
+    }
     val metricContext = LocalContext.current
     val metricDisplay = LocalView.current.display
     val metricConfiguration = LocalConfiguration.current
@@ -273,7 +290,7 @@ fun KeyboardLayout(
             Modifier.absolutePadding(left = left.dp, right = right.dp) } ?: Modifier),
         columns = letterKeyboardColumns(keyRows, fourteenKey),
         // 数字行和字母行共用键盘高度：多一排就按多出的份数算每排高度，键高与纵缝跟着变。
-        rows = 4f + numberRowWeight,
+        rows = 4f + numberRowWeight + modifierRowWeight,
         widthFraction = if (splitKeyboard) SplitKeyboardGeometry.keyWidthFraction(
             splitAreaWidth, splitGapFraction, splitGutterDp) else 1f,
         policy = KeyVisualPolicy.Qwerty,
@@ -777,6 +794,23 @@ fun KeyboardLayout(
                         .padding(top = honeycombOverhang),
                     verticalArrangement = Arrangement.Top,
                 ) {
+                    // 修饰键行（英文 26 键）：Ctrl / Alt / Shift 点一下点亮，再按字母发组合键。
+                    if (modifierRowShown) {
+                        ModifierKeyRow(
+                            latched = latchedModifiers,
+                            onToggle = { key ->
+                                latchedModifiers = if (key in latchedModifiers) latchedModifiers - key else latchedModifiers + key
+                            },
+                            backgroundColor = specialKeyBackgroundColor,
+                            textColor = specialKeyTextColor,
+                            accentColor = KeyboardThemes.getAccentColor(uiState.themeId, uiState.isDarkTheme),
+                            shadowEnabled = shadowEnabled,
+                            shadowElevation = shadowElevation,
+                            shadowShapeRadius = shadowShapeRadius,
+                            modifier = Modifier.weight(modifierRowWeight),
+                        )
+                    }
+
                     // 数字行：点按原样上屏，和字母键上角标的数字同一条路；分体时左右各占一半，中缝与字母行对齐。
                     if (numberKeys.isNotEmpty()) {
                         val numberSplitAt = numberRowSplitAt(numberKeys.size, splitKeyboard)
@@ -828,7 +862,7 @@ fun KeyboardLayout(
                                 keys = row0,
                                 keySpans = renderSpans?.getOrNull(0),
                                 edgeInset = if (honeycomb) (splitCellDp / 2f).dp else 0.dp,
-                                onKeyPress = onKeyPress,
+                                onKeyPress = modifierLetterPress,
                                 config = KeyboardRowConfig(
                                     keyBackgroundColor = keyBackgroundColor,
                                     keyTextColor = keyTextColor,
@@ -885,7 +919,7 @@ fun KeyboardLayout(
                             KeyboardRowWithConfig(
                                 keys = row1,
                                 keySpans = renderSpans?.getOrNull(1),
-                                onKeyPress = onKeyPress,
+                                onKeyPress = modifierLetterPress,
                                 config = KeyboardRowConfig(
                                     keyBackgroundColor = keyBackgroundColor,
                                     keyTextColor = keyTextColor,
@@ -1069,7 +1103,7 @@ fun KeyboardLayout(
                                     val displayText = KeysConfigHelper.getKeyDisplayLabel(key, isAsciiMode,
                 isShifted || LocalKeyboardInputPreferences.current.uppercaseKeyLabels).let { semicolonKeyLabel(key, isAsciiMode, it) }.let { longVowelKeyLabel(key, it, LocalLongVowelOnL.current) }
 
-                                    val onClick = remember(key, commitValue, onKeyPress) { { onKeyPress(commitValue) } }
+                                    val onClick = remember(key, commitValue, modifierLetterPress) { { modifierLetterPress(commitValue) } }
                                     val onPress: (() -> Unit)? = remember(key, onKeyPressDown) { { onKeyPressDown?.invoke(key); Unit } }
                                     val onRelease: (() -> Unit)? = remember(key, onKeyRelease) { { onKeyRelease?.invoke(key); Unit } }
                                     val onSwipeDown = if (swipeDownAction != null && swipeDownAction != GestureAction.NONE && swipeDownLabel != null) {

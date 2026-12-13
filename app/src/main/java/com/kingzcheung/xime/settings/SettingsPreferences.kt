@@ -302,6 +302,18 @@ object SettingsPreferences {
         getPrefs(context).edit().putBoolean(KEY_NUMBER_ROW_FULL_HEIGHT, enabled).apply()
     }
 
+    const val KEY_MODIFIER_ROW = "modifier_row"
+
+    /**
+     * 「修饰键行」（用户 12-13，默认开）：英文 26 键字母上方加一排 Ctrl / Alt / Shift，
+     * 点一下点亮，再按字母发组合键，发完自动熄灭。只加英文 26 键；注音、14 键、蜂窝和分体不加。
+     */
+    fun isModifierRowEnabled(context: Context): Boolean = getPrefs(context).getBoolean(KEY_MODIFIER_ROW, true)
+
+    fun setModifierRowEnabled(context: Context, enabled: Boolean) {
+        getPrefs(context).edit().putBoolean(KEY_MODIFIER_ROW, enabled).apply()
+    }
+
     const val KEY_NUMBER_PAD_TOP_789 = "number_pad_top_789"
 
     /**
