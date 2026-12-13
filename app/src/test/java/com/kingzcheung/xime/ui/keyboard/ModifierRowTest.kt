@@ -99,11 +99,31 @@ class ModifierRowTest {
         assertTrue("z" in keys)
     }
 
-    @Test fun fnOpensThePhysicalKeyboardPage() {
+    @Test fun fnOpensThePhysicalKeyboardPageAndKeepsModifiers() {
         show()
+        tap("modifier-key:ctrl")
+        tap("modifier-key:shift")
         tap("modifier-key:fn")
         val page = vm.page.value
         assertTrue(page is KeyboardPage.Overlay && page.route is OverlayRoute.Functions)
+        assertEquals(setOf(com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.CTRL,
+            com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.SHIFT), vm.latchedModifiers.value)
+        // 退出页面不丢修饰键状态。
+        vm.returnToTextKeyboard()
+        assertEquals(setOf(com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.CTRL,
+            com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier.SHIFT), vm.latchedModifiers.value)
+    }
+
+    @Test fun clearKeyDropsLatchedModifiers() {
+        show()
+        tap("modifier-key:ctrl")
+        tap("modifier-key:shift")
+        assertTrue(vm.latchedModifiers.value.isNotEmpty())
+        tap("modifier-key:clear")
+        assertTrue(vm.latchedModifiers.value.isEmpty())
+        tap("qwerty-key:q")
+        assertTrue(commands.isEmpty())
+        assertTrue("q" in keys)
     }
 
     @Test fun hidingTheRowRestoresPlainTyping() {

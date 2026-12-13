@@ -31,6 +31,8 @@ internal fun ModifierKeyRow(
     onToggle: (ModifierShortcuts.Modifier) -> Unit,
     /** 打开实体键盘页（导航 / F1–F12 / 实体符号）。 */
     onOpenFunctions: () -> Unit,
+    /** 清掉所有点亮的修饰键；有修饰键点亮时这个键也显示为按下。 */
+    onClearModifiers: () -> Unit,
     backgroundColor: Color,
     textColor: Color,
     accentColor: Color,
@@ -78,6 +80,23 @@ internal fun ModifierKeyRow(
             shadowElevation = shadowElevation,
             shadowShapeRadius = shadowShapeRadius,
         )
-        Spacer(Modifier.weight(4f))
+        val anyLatched = latched.isNotEmpty()
+        KeyButton(
+            text = "清",
+            onClick = onClearModifiers,
+            backgroundColor = if (anyLatched) accentColor.copy(alpha = 0.25f) else backgroundColor,
+            textColor = if (anyLatched) accentColor else textColor,
+            isHighlighted = anyLatched,
+            fontSize = 12.sp,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .testTag("modifier-key:clear")
+                .semantics { onClick(label = "清除修饰键") { onClearModifiers(); true } },
+            shadowEnabled = shadowEnabled,
+            shadowElevation = shadowElevation,
+            shadowShapeRadius = shadowShapeRadius,
+        )
+        Spacer(Modifier.weight(3f))
     }
 }

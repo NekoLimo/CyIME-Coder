@@ -216,15 +216,15 @@ fun KeyboardLayout(
     val modifierRowShown = numberRowPrefs.modifierRow && isAsciiMode && !fourteenKey && !zhuyin && !honeycomb &&
         !splitKeyboard && !uiState.isVoiceMode && letterKeyboardFrame(keyRows) != null
     val modifierRowWeight = if (modifierRowShown) MODIFIER_ROW_HEIGHT_WEIGHT else 0f
-    var latchedModifiers by remember { mutableStateOf(emptySet<com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier>()) }
-    LaunchedEffect(modifierRowShown) { if (!modifierRowShown) latchedModifiers = emptySet() }
+    // 点亮状态放在 ViewModel：进出实体键盘页、切布局都保留，直到发完组合键或按「清」。
+    val latchedModifiers by viewModel.latchedModifiers.collectAsStateWithLifecycle()
     // 点亮修饰键后按字母：发组合键，发完自动熄灭；没点亮时原样走按键。
     val modifierLetterPress: (String) -> Unit = { key ->
         val letter = key.singleOrNull()?.lowercaseChar()?.takeIf { it in 'a'..'z' }
         if (modifierRowShown && latchedModifiers.isNotEmpty() && letter != null) {
             callbacks.onGestureAction?.invoke(GestureAction.COMMAND,
                 com.kingzcheung.xime.keyboard.ModifierShortcuts.command(latchedModifiers, letter))
-            latchedModifiers = emptySet()
+            viewModel.clearModifiers()
         } else {
             onKeyPress(key)
         }
@@ -798,9 +798,8 @@ fun KeyboardLayout(
                     if (modifierRowShown) {
                         ModifierKeyRow(
                             latched = latchedModifiers,
-                            onToggle = { key ->
-                                latchedModifiers = if (key in latchedModifiers) latchedModifiers - key else latchedModifiers + key
-                            },
+                            onToggle = { key -> viewModel.toggleModifier(key) },
+                            onClearModifiers = { viewModel.clearModifiers() },
                             onOpenFunctions = {
                                 callbacks.onCommitTypedBeforeModeChange?.invoke()
                                 viewModel.showOverlay(OverlayRoute.Functions)

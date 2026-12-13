@@ -159,6 +159,19 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
     private val shiftState = KeyboardShiftState()
     val shiftMode: StateFlow<ShiftMode> = shiftState.mode
 
+    /** 修饰键行点亮的 Ctrl/Alt/Shift：放在 ViewModel，进出实体键盘页也不丢。 */
+    private val _latchedModifiers = MutableStateFlow<Set<com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier>>(emptySet())
+    val latchedModifiers: StateFlow<Set<com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier>> = _latchedModifiers.asStateFlow()
+
+    fun toggleModifier(modifier: com.kingzcheung.xime.keyboard.ModifierShortcuts.Modifier) {
+        _latchedModifiers.value = if (modifier in _latchedModifiers.value)
+            _latchedModifiers.value - modifier else _latchedModifiers.value + modifier
+    }
+
+    fun clearModifiers() {
+        _latchedModifiers.value = emptySet()
+    }
+
     private val _keyboardState = MutableStateFlow<KeyboardLayoutState>(KeyboardLayoutState.Chinese)
     val keyboardState: StateFlow<KeyboardLayoutState> = _keyboardState.asStateFlow()
 

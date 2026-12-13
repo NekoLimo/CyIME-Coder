@@ -34,26 +34,72 @@ object PhysicalKeySymbols {
     fun keyCodeForLabel(label: String): Int? =
         navigation[label] ?: functionKeys.firstOrNull { it.first == label }?.second
 
-    /** 标签对应的命令名（`key:escape` 等）；不是导航/F 键时 null。 */
-    fun commandFor(label: String): String? =
-        keyCodeForLabel(label)?.let { "key:${commandName(it)}" }
+    /** 标签对应的命令名（`key:escape`、`key:ctrl+shift:forward_del`）；不是导航/F 键时 null。 */
+    fun commandFor(
+        label: String,
+        modifiers: Set<ModifierShortcuts.Modifier> = emptySet(),
+    ): String? {
+        val keyCode = keyCodeForLabel(label) ?: return null
+        val names = ModifierShortcuts.Modifier.entries.filter { it in modifiers }
+            .joinToString("+") { it.name.lowercase() }
+        return if (names.isEmpty()) "key:${commandName(keyCode)}" else "key:$names:${commandName(keyCode)}"
+    }
 
     fun isFunctionLabel(label: String): Boolean = keyCodeForLabel(label) != null
 
-    /** `key:page_up` → KEYCODE_PAGE_UP；未知命令返回 null。 */
-    fun keyCodeForCommand(command: String): Int? {
+    /** `key:ctrl+shift:forward_del` → (Ctrl+Shift, KEYCODE_FORWARD_DEL)；未知命令返回 null。 */
+    fun parseCommand(command: String): Pair<Set<ModifierShortcuts.Modifier>, Int>? {
         if (!command.startsWith("key:")) return null
-        val name = command.removePrefix("key:")
-        navigation.entries.firstOrNull { commandName(it.value) == name }?.let { return it.value }
-        functionKeys.firstOrNull { commandName(it.second) == name }?.let { return it.second }
-        return null
+        val rest = command.removePrefix("key:")
+        val colon = rest.indexOf(':')
+        val modifiers: Set<ModifierShortcuts.Modifier>
+        val name: String
+        if (colon < 0) {
+            modifiers = emptySet()
+            name = rest
+        } else {
+            modifiers = parseModifiers(rest.substring(0, colon)) ?: return null
+            name = rest.substring(colon + 1)
+        }
+        val keyCode = keyCodeForName(name) ?: return null
+        return modifiers to keyCode
     }
 
-    fun keyEvents(keyCode: Int, now: Long): List<KeyEvent> {
+    fun keyCodeForCommand(command: String): Int? = parseCommand(command)?.second
+
+    fun keyEvents(keyCode: Int, now: Long): List<KeyEvent> = keyEvents(keyCode, emptySet(), now)
+
+    fun keyEvents(
+        keyCode: Int,
+        modifiers: Set<ModifierShortcuts.Modifier>,
+        now: Long,
+    ): List<KeyEvent> {
+        val ordered = ModifierShortcuts.Modifier.entries.filter { it in modifiers }
+        val meta = ordered.fold(0) { acc, modifier -> acc or modifier.meta }
         val flags = KeyEvent.FLAG_SOFT_KEYBOARD or KeyEvent.FLAG_KEEP_TOUCH_MODE
-        fun event(action: Int) = KeyEvent(now, now, action, keyCode, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags)
-        return listOf(event(KeyEvent.ACTION_DOWN), event(KeyEvent.ACTION_UP))
+        fun event(action: Int, code: Int, metaState: Int) =
+            KeyEvent(now, now, action, code, 0, metaState, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags)
+        if (ordered.isEmpty()) {
+            return listOf(event(KeyEvent.ACTION_DOWN, keyCode, 0), event(KeyEvent.ACTION_UP, keyCode, 0))
+        }
+        return ordered.map { event(KeyEvent.ACTION_DOWN, it.keyCode, meta) } +
+            event(KeyEvent.ACTION_DOWN, keyCode, meta) +
+            event(KeyEvent.ACTION_UP, keyCode, meta) +
+            ordered.reversed().map { event(KeyEvent.ACTION_UP, it.keyCode, 0) }
     }
+
+    private fun parseModifiers(part: String): Set<ModifierShortcuts.Modifier>? {
+        val names = part.split('+')
+        val modifiers = names.mapNotNull { name ->
+            ModifierShortcuts.Modifier.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+        }
+        if (modifiers.isEmpty() || modifiers.size != names.size) return null
+        return modifiers.toSet()
+    }
+
+    private fun keyCodeForName(name: String): Int? =
+        navigation.entries.firstOrNull { commandName(it.value) == name }?.value
+            ?: functionKeys.firstOrNull { commandName(it.second) == name }?.second
 
     private fun commandName(keyCode: Int): String = when (keyCode) {
         KeyEvent.KEYCODE_ESCAPE -> "escape"

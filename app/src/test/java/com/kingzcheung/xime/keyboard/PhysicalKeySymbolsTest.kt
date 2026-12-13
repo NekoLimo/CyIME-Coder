@@ -55,6 +55,25 @@ class PhysicalKeySymbolsTest {
         assertEquals(expected, symbols)
     }
 
+    @Test fun modifiersAreCombinedIntoTheCommand() {
+        val modifiers = setOf(ModifierShortcuts.Modifier.CTRL, ModifierShortcuts.Modifier.SHIFT)
+        assertEquals("key:ctrl+shift:forward_del", PhysicalKeySymbols.commandFor("Del", modifiers))
+        assertEquals(
+            modifiers to KeyEvent.KEYCODE_FORWARD_DEL,
+            PhysicalKeySymbols.parseCommand("key:ctrl+shift:forward_del"),
+        )
+        val events = sentKeys { PhysicalKeySymbols.keyEvents(KeyEvent.KEYCODE_FORWARD_DEL, modifiers, 5L) }
+        val meta = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON or KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON
+        assertEquals(listOf(
+            Sent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_CTRL_LEFT, meta),
+            Sent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SHIFT_LEFT, meta),
+            Sent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_FORWARD_DEL, meta),
+            Sent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_FORWARD_DEL, meta),
+            Sent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SHIFT_LEFT, 0),
+            Sent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_CTRL_LEFT, 0),
+        ), events)
+    }
+
     @Test fun keyEventsSendDownAndUp() {
         val events = sentKeys { PhysicalKeySymbols.keyEvents(KeyEvent.KEYCODE_PAGE_DOWN, 10L) }
         assertEquals(listOf(

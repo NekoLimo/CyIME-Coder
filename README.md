@@ -13,7 +13,7 @@ CyIME 的代码向分支，基于 [Cyletix/CyIME](https://github.com/Cyletix/CyI
 
 - 应用名：**CyIME-Coder**
 - 包名：`com.nekolimo.cyime.coder`（官方是 `com.cyletix.cyime`，两者可以并存）
-- 版本：`1.16.11-coder.3`，来自上游 1.16.11
+- 版本：`1.16.11-coder.4`，来自上游 1.16.11
 - 签名：优先用仓库 Secrets 里的发布 keystore；没配置时回退 GitHub Actions 的 debug 签名
 - 保留了「非官方安装包」提示，没有冒充官方发布
 
@@ -44,6 +44,7 @@ CyIME 的代码向分支，基于 [Cyletix/CyIME](https://github.com/Cyletix/CyI
   - **F1–F12**
   - **实体**：US 实体键盘上的全部数字和符号（`` ` ``、`~`、`!`、`@`…`?`）
 - 导航和 F 键发真实 `KeyEvent`，终端、编辑器能收到；符号按普通文本上屏。
+- 修饰键状态放在 ViewModel：点亮 Ctrl/Alt/Shift 后打开 Fn 页、退出页面都不丢，可以直接 `Ctrl+Shift+Del`；Fn 旁边的「清」在有修饰键时也会亮，点一下清掉全部。
 - 导航/F 键不会进「最近使用」，也不会被当成文本记进词库。
 - 实现：`keyboard/PhysicalKeySymbols.kt`、`ui/keyboard/SymbolKeyboardLayout.kt`、`ui/keyboard/KeyboardView.kt`、`service/XimeInputMethodService.kt`
 
@@ -66,7 +67,7 @@ CyIME 的代码向分支，基于 [Cyletix/CyIME](https://github.com/Cyletix/CyI
 安装包由 GitHub Actions 构建并发布在 [Releases](https://github.com/NekoLimo/CyIME-Coder/releases)。
 
 - 工作流：`.github/workflows/coder-release.yml`
-- 手动触发：Actions → **Build APK and Publish Release** → Run workflow；也可以推一个 `coder-*` 标签，例如 `git tag coder-1.16.11-coder.7 && git push neko coder-1.16.11-coder.7`
+- 手动触发：Actions → **Build APK and Publish Release** → Run workflow；也可以推一个 `coder-*` 标签，例如 `git tag coder-1.16.11-coder.8 && git push neko coder-1.16.11-coder.8`
 - 产物：arm64-v8a APK + `SHA256SUMS.txt` + `signature.txt`
 - 离线翻译库：上游 `models` Release 的 `libcytranslate` 已 404，CI 会从官方 1.16.11 arm64 APK 提取同一份 arm64 库并校验 SHA-256
 - 正式发布签名：在仓库 **Settings → Secrets and variables → Actions** 配置 `SIGNING_KEY`（keystore 的 base64）、`KEY_STORE_PASSWORD`、`ALIAS`、`KEY_PASSWORD`，工作流会改跑 `assembleRelease` 并用你的 keystore 签名；没有这些 Secrets 时回退 debug 签名
