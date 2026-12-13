@@ -85,7 +85,7 @@ fun Modifier.tolerantClick(
                         longPressFired = true
                         awaitingLongPress = false
                         currentOnLongClick?.invoke()
-                        source.tryEmit(PressInteraction.Cancel(press))
+                        // 长按保持按下态，抬起时再 Cancel；否则长按刚触发高亮就消失，看着像没反应。
                         continue
                     }
                     event.changes.firstOrNull()?.uptimeMillis?.let { lastEventTime = it }

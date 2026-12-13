@@ -248,7 +248,10 @@ fun SymbolKeyboardLayout(
                                         },
                                         onLongClick = onLongPressSymbol
                                             ?.takeIf { PhysicalKeySymbols.isFunctionLabel(symbol) }
-                                            ?.let { action -> { action(symbol) } },
+                                            ?.let { action -> {
+                                                onHapticFeedback?.invoke()
+                                                action(symbol)
+                                            } },
                                         longPressTimeoutMs = if (onLongPressSymbol != null)
                                             LocalKeyboardInputPreferences.current.symbolLongPressMs else null,
                                         modifier = Modifier.weight(1f).height(grid.rowHeightDp.dp).testTag("symbol-key:$symbol"),
@@ -480,9 +483,12 @@ private fun SymbolButton(
                 onClick = onClick
             )
             .padding(scaledKeyVisualPadding())
-            .keyGlow(Modifier.clip(RoundedCornerShape(LocalKeyCornerRadius.current))
-                .background(frostedKeyColor(backgroundColor, textColor,
-                    LocalKeyboardInputPreferences.current.frostedGlass, pressed = isPressed))),
+            .keyGlow(
+                cap = Modifier.clip(RoundedCornerShape(LocalKeyCornerRadius.current))
+                    .background(frostedKeyColor(backgroundColor, textColor,
+                        LocalKeyboardInputPreferences.current.frostedGlass, pressed = isPressed)),
+                gapLightHoldMillis = if (onLongClick != null) longPressTimeoutMs else null,
+            ),
         contentAlignment = Alignment.Center
     ) {
         val label = if (preserveWidth) symbol else punctuationKeyLabel(symbol)
