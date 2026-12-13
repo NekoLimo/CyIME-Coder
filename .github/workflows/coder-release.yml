@@ -235,7 +235,7 @@ jobs:
         run: |
           gh release delete coder-1.16.11-1 --yes --cleanup-tag || true
           if [ "$SIGNING_KIND" = "release" ]; then
-            for old in coder-1.16.11-coder.1 coder-1.16.11-coder.5; do
+            for old in coder-1.16.11-coder.1 coder-1.16.11-coder.5 coder-1.16.11-coder.6; do
               [ "$CURRENT_TAG" != "$old" ] && gh release delete "$old" --yes --cleanup-tag || true
             done
           fi

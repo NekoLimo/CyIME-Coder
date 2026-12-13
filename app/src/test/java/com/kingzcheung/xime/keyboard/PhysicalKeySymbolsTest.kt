@@ -23,7 +23,7 @@ class PhysicalKeySymbolsTest {
         assertEquals(KeyEvent.KEYCODE_PAGE_UP, PhysicalKeySymbols.keyCodeForLabel("PgUp"))
         assertEquals("key:page_up", PhysicalKeySymbols.commandFor("PgUp"))
         assertEquals("key:escape", PhysicalKeySymbols.commandFor("Esc"))
-        assertEquals("key:left", PhysicalKeySymbols.commandFor("左"))
+        assertEquals("key:left", PhysicalKeySymbols.commandFor("←"))
         assertEquals("key:f12", PhysicalKeySymbols.commandFor("F12"))
         assertTrue(PhysicalKeySymbols.isFunctionLabel("Home"))
         assertFalse(PhysicalKeySymbols.isFunctionLabel("!"))
@@ -37,8 +37,11 @@ class PhysicalKeySymbolsTest {
         val categories = PhysicalKeySymbols.categories.associateBy { it.id }
         assertEquals(12, categories.getValue("functionKeys").symbols.size)
         assertEquals((1..12).map { "F$it" }, categories.getValue("functionKeys").symbols)
-        assertTrue(categories.getValue("functionNav").symbols.containsAll(
-            listOf("Esc", "Tab", "左", "右", "上", "下", "Home", "End", "PgUp", "PgDn", "Ins", "Del")))
+        assertEquals(
+            listOf("Esc", "Home", "↑", "End", "PgUp", "Tab", "←", "↓", "→", "PgDn", "Ins", "Del"),
+            categories.getValue("functionNav").symbols,
+        )
+        assertEquals(5, categories.getValue("functionNav").columns)
     }
 
     @Test fun physicalSymbolsCoverTheUsKeyboard() {

@@ -15,14 +15,14 @@ object PhysicalKeySymbols {
     /** 导航键标签 → 发出去的按键。 */
     private val navigation = linkedMapOf(
         "Esc" to KeyEvent.KEYCODE_ESCAPE,
-        "Tab" to KeyEvent.KEYCODE_TAB,
-        "左" to KeyEvent.KEYCODE_DPAD_LEFT,
-        "右" to KeyEvent.KEYCODE_DPAD_RIGHT,
-        "上" to KeyEvent.KEYCODE_DPAD_UP,
-        "下" to KeyEvent.KEYCODE_DPAD_DOWN,
         "Home" to KeyEvent.KEYCODE_MOVE_HOME,
+        "↑" to KeyEvent.KEYCODE_DPAD_UP,
         "End" to KeyEvent.KEYCODE_MOVE_END,
         "PgUp" to KeyEvent.KEYCODE_PAGE_UP,
+        "Tab" to KeyEvent.KEYCODE_TAB,
+        "←" to KeyEvent.KEYCODE_DPAD_LEFT,
+        "↓" to KeyEvent.KEYCODE_DPAD_DOWN,
+        "→" to KeyEvent.KEYCODE_DPAD_RIGHT,
         "PgDn" to KeyEvent.KEYCODE_PAGE_DOWN,
         "Ins" to KeyEvent.KEYCODE_INSERT,
         "Del" to KeyEvent.KEYCODE_FORWARD_DEL,
@@ -82,7 +82,8 @@ object PhysicalKeySymbols {
 
     /** 符号页的分类：导航、F1–F12、实体符号。 */
     val categories: List<SymbolCategory> = listOf(
-        SymbolCategory(name = "导航", id = "functionNav", symbols = navigation.keys.toList()),
+        // 按用户指定的 5 列排：第一排 Esc Home ↑ End PgUp，第二排 Tab ← ↓ → PgDn，第三排 Ins Del。
+        SymbolCategory(name = "导航", id = "functionNav", symbols = navigation.keys.toList(), columns = 5),
         SymbolCategory(name = "F1–F12", id = "functionKeys", symbols = functionKeys.map { it.first }),
         SymbolCategory(name = "实体", id = "physicalSymbols", symbols = physicalSymbols),
     )
